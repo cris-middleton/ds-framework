@@ -14,3 +14,4 @@ examples/*/runs/
 examples/*/artifacts/
 examples/*/mlruns/
 mlruns/
+.cache/

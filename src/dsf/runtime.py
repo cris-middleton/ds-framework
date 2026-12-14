@@ -64,6 +64,8 @@ def git_commit(directory: Path) -> str | None:
         )
     except OSError:
         return None
+    if res.returncode != 0:  # sin git o repo sin commits
+        return None
     return res.stdout.strip() or None
 
 

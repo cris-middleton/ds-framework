@@ -129,7 +129,10 @@ def test_skip_gates_is_recorded(tmp_path: Path) -> None:
 
 
 def _primary_values(directory: Path) -> dict[str, float]:
-    make_project(directory, gates=True)
+    # presupuesto por trials (no por tiempo): con timeout, la cantidad de trials depende
+    # de la carga de la máquina y la corrida deja de ser reproducible
+    card = forecasting_card(**{"search.timeout_minutes": 60})
+    make_project(directory, card=card, gates=True)
     ctx = Context(Project(directory), log=lambda _: None, track=False)
     run_until(ctx, "ensemble")
     board = pd.read_csv(ctx.run.path("leaderboard.csv"))
@@ -245,3 +248,37 @@ def test_status_shows_stages(tmp_path: Path) -> None:
     cli(tmp_path, "features")
     res = cli(tmp_path, "status")
     assert "features hecho" in res.output and "search pendiente" in res.output
+
+
+def test_final_model_predicts(tmp_path: Path) -> None:
+    from dsf.adapters.base import ModelSpec
+    from dsf.tracking import FinalForecastModel
+
+    make_project(tmp_path, gates=True)
+    ctx = Context(Project(tmp_path), log=lambda _: None, track=False)
+    adapter = ctx.adapter
+    fitted = {
+        name: adapter.fit_final(ModelSpec(name, "ml"), adapter.default_params(name))
+        for name in ("lightgbm", "ridge")
+    }
+    model = FinalForecastModel(fitted, {"lightgbm": 0.6, "ridge": 0.4}, {})
+    last = adapter.data["ds"].max()
+    future = pd.date_range(last + pd.Timedelta(days=1), periods=7, freq="D")
+    ids = adapter.data["unique_id"].unique()
+    x_df = pd.MultiIndex.from_product([ids, future], names=["unique_id", "ds"]).to_frame(
+        index=False
+    )
+    x_df["promocion"] = 0
+    x_df["precio_lag7"] = 10.0
+    pred = model.predict(None, x_df)
+    assert len(pred) == len(ids) * 7 and pred["y_hat"].notna().all()
+
+
+def test_git_commit_in_manifest(tmp_path: Path) -> None:
+    import subprocess
+
+    from dsf.runtime import git_commit
+
+    assert git_commit(tmp_path) is None
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    assert git_commit(tmp_path) is None  # repo sin commits

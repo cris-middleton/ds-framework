@@ -487,17 +487,19 @@ Cada sesión empieza leyendo `docs/SPEC.md` y termina con tests en verde y un co
 
 ## 16. Criterios de aceptación de la v0.1
 
-- [ ] `dsf init`, `dsf validate`, `dsf approve` y `dsf status` funcionan con los cards del Apéndice A.
-- [ ] `dsf run` sobre ~500 series de M5 (desde `datasetsforecast` o Kaggle) termina en menos de 45 minutos en un laptop con el presupuesto del card de ejemplo, retador incluido.
-- [ ] `dsf run` se detiene ante un gate pendiente y lo informa.
-- [ ] `leaderboard.csv` contiene al menos 2 baselines, 3 modelos ML, el ensemble y el retador, con los mismos splits.
-- [ ] Repetir la corrida con la misma semilla da métricas con una diferencia menor a 0.1 %.
-- [ ] El holdout solo se evalúa con `--final` y el manifest cuenta sus evaluaciones.
-- [ ] Cada control de §10 que aplica a forecasting tiene un test.
-- [ ] Cada artefacto JSON valida contra su esquema de `schemas.py`.
-- [ ] `model_card.md` y `decision.md` se generan y se entienden sin abrir el código.
-- [ ] CI en verde, con cobertura de al menos 70 % en `src/dsf/` sin contar los adapters opcionales.
-- [ ] El repo no contiene datos, nombres ni reglas de ninguna empresa.
+Estado y evidencia de cada criterio: [docs/VALIDATION.md](VALIDATION.md).
+
+- [x] `dsf init`, `dsf validate`, `dsf approve` y `dsf status` funcionan con los cards del Apéndice A.
+- [x] `dsf run` sobre ~500 series de M5 (desde `datasetsforecast` o Kaggle) termina en menos de 45 minutos en un laptop con el presupuesto del card de ejemplo, retador incluido.
+- [x] `dsf run` se detiene ante un gate pendiente y lo informa.
+- [x] `leaderboard.csv` contiene al menos 2 baselines, 3 modelos ML, el ensemble y el retador, con los mismos splits.
+- [x] Repetir la corrida con la misma semilla da métricas con una diferencia menor a 0.1 %.
+- [x] El holdout solo se evalúa con `--final` y el manifest cuenta sus evaluaciones.
+- [x] Cada control de §10 que aplica a forecasting tiene un test.
+- [x] Cada artefacto JSON valida contra su esquema de `schemas.py`.
+- [x] `model_card.md` y `decision.md` se generan y se entienden sin abrir el código.
+- [x] CI en verde, con cobertura de al menos 70 % en `src/dsf/` sin contar los adapters opcionales.
+- [x] El repo no contiene datos, nombres ni reglas de ninguna empresa.
 
 ---
 
@@ -541,6 +543,20 @@ Cada sesión empieza leyendo `docs/SPEC.md` y termina con tests en verde y un co
 | 2026-12-14 | `acceptance.min_relative_improvement` vale 0 por defecto (basta con mejorar estrictamente al mejor baseline) | §7 no fija default |
 | 2026-12-14 | `dsf approve N` exige el Gate N−1 aprobado y vigente; el Gate 1 exige card válido y ruta nativa | §3 y §6 (Gate 1: "ruta nativa, card válido, aprobado") |
 | 2026-12-14 | `approvals.json` es append-only; vale la última aprobación de cada gate | Deja el historial de quién aprobó qué |
+| 2026-12-14 | Los adapters se construyen con el card y reciben los datos una vez con `prepare(df)`; se agregan `audit`, `eda`, `fit_final` y `use_sample` a la interfaz de §9 | Evita pasar el DataFrame en cada `fit_predict` y deja la parte específica de cada tipo dentro del adapter |
+| 2026-12-14 | `splits.json` guarda posiciones sobre el eje de tiempo y fechas (forecasting) en vez de índices de fila; los índices de fila quedan para tabular | Con ~500 series diarias los índices de fila pesarían decenas de MB y no agregan información |
+| 2026-12-14 | En forecasting, las exógenas fuera de `known_in_future` entran solo como `<col>_lag<h>` (rezago = horizonte); `features.extra` debe estar en `known_in_future` o `static_features`, si no es bloqueante | Implementa la regla de §7 y el control de §10 por construcción |
+| 2026-12-14 | Si `holdout.size` > horizonte, el holdout se evalúa con orígenes sucesivos cada `horizon` períodos | El modelo nunca predice más allá del horizonte para el que se entrenó |
+| 2026-12-14 | Los rezagos `auto` se limitan a la mitad de la serie más corta; un trial que falla queda como FAIL y la búsqueda sigue | Evita que una combinación imposible corte toda la búsqueda |
+| 2026-12-14 | MASE con escala del naive de un paso (m = 1) en el entrenamiento de cada fold; sesgo = (Σŷ − Σy)/Σ\|y\| | Definiciones estándar (M5 usa m = 1); el sesgo relativo es comparable entre proyectos |
+| 2026-12-14 | `weighted_mean` pondera por el inverso del error en CV; `stacking` usa NNLS y se evalúa con pesos ajustados sin el fold evaluado | Stacking honesto en CV; los pesos finales se ajustan con todos los folds |
+| 2026-12-14 | El retador no bloquea la aceptación: se compara y se reporta | §3 pide compararse con el AutoML, no necesariamente ganarle |
+| 2026-12-14 | `dsf evaluate --final` exige que el mejor candidato cumpla acceptance en CV (o `--force`, que queda registrado) y confirmación interactiva (o `--yes`) | Principio 4 y regla del CLAUDE.md: el holdout no se toca sin aprobación explícita |
+| 2026-12-14 | Retadores: `flaml` (FLAML AutoML como regresor dentro de mlforecast, mismas features) y `autogluon` (AutoGluon TimeSeries, extra `autogluon`). Default del card: `autogluon` | La decisión abierta de §18 (sesión 6) queda con ambos implementados; AutoGluon instala ~3 GB (torch) y por eso es un extra aparte |
+| 2026-12-14 | MLflow con backend SQLite en `mlruns/mlflow.db` (`mlflow-skinny` + sqlalchemy); telemetría de MLflow desactivada | MLflow 3 deja el backend de archivos en mantenimiento; skinny mantiene liviano el núcleo |
+| 2026-12-14 | `eda.html` propio (Jinja2) siempre; el reporte de ydata-profiling se agrega solo si está instalado el extra `eda` | ydata-profiling es pesado y no es necesario para los controles |
+| 2026-12-14 | Control de "importancia anómala" de §10 no implementado en v0.1; se cubre con correlación > 0.95, nombres sospechosos y agregados globales del target | Requiere un modelo auxiliar; se evalúa en el piloto (FRICTION.md) |
+| 2026-12-14 | `report` escribe `decision.md` solo si todavía es el placeholder de `dsf init`; `/decision-memo` lo completa | No pisar texto escrito por una persona |
 
 ---
 

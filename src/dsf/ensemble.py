@@ -13,6 +13,7 @@ from dsf.search import BASELINES_FILE, SEARCH_FILE, score_result
 from dsf.tracking import Tracker, load_preds, save_preds
 
 ENSEMBLE_FILE = "ensemble.json"
+MAX_MEMBERS = 3  # el ensemble combina los mejores modelos en CV
 LEADERBOARD_FILE = "leaderboard.csv"
 CHALLENGER_FILE = "challenger.json"
 PRED_COLS = ("y_hat", "y_lo", "y_hi")
@@ -76,7 +77,7 @@ def run_ensemble(
     search = schemas.read(run.path(SEARCH_FILE), schemas.ModelResults)
     out = schemas.ModelResults(primary=primary)
     method = card.search.ensemble
-    members = search.results
+    members = top_models(card, search.results, MAX_MEMBERS)
     if method != "none" and len(members) >= 2:
         frames = {r.name: load_preds(run, "cv", r.name) for r in members}
         if method == "mean":
@@ -106,6 +107,13 @@ def run_ensemble(
     schemas.write(run.path(ENSEMBLE_FILE), out)
     write_leaderboard(run, card)
     return out
+
+
+def top_models(card: Card, results: list[schemas.ModelResult], k: int) -> list[schemas.ModelResult]:
+    primary = card.metrics.primary or ""
+    sign = 1 if metrics.optimize_direction(primary) == "minimize" else -1
+    ranked = sorted(results, key=lambda r: sign * metrics.objective_value(primary, r.cv[primary]))
+    return ranked[:k]
 
 
 def all_results(run: Run) -> list[schemas.ModelResult]:

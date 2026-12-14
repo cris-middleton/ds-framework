@@ -351,6 +351,10 @@ class ForecastingAdapter:
             p["lag_set"] = trial.suggest_categorical("lag_set", ["short", "medium", "long"])
         if self.card.features.rolling == "auto":
             p["rolling"] = trial.suggest_categorical("rolling", [True, False])
+        quantile = self.card.metrics.primary == "pinball"
+        if model in {"lightgbm", "xgboost", "catboost"} and self.nonnegative and not quantile:
+            # demanda no negativa y con ceros: la pérdida tweedie suele ganarle a L2
+            p["objective"] = trial.suggest_categorical("objective", ["l2", "tweedie"])
         if model == "lightgbm":
             p |= {
                 "n_estimators": trial.suggest_int("n_estimators", 50, 600, log=True),
@@ -389,12 +393,15 @@ class ForecastingAdapter:
         }.get(model, {})
 
     def make_estimator(self, model: str, params: dict[str, Any]) -> Any:
-        hp = {k: v for k, v in params.items() if k not in {"lag_set", "rolling"}}
+        hp = {k: v for k, v in params.items() if k not in {"lag_set", "rolling", "objective"}}
         q = self.card.metrics.quantile if self.card.metrics.primary == "pinball" else None
+        tweedie = params.get("objective") == "tweedie" and not q
         if model == "lightgbm":
             from lightgbm import LGBMRegressor
 
             extra = {"objective": "quantile", "alpha": q} if q else {}
+            if tweedie:
+                extra = {"objective": "tweedie"}
             return LGBMRegressor(
                 random_state=self.seed,
                 deterministic=True,
@@ -408,6 +415,8 @@ class ForecastingAdapter:
             from xgboost import XGBRegressor
 
             extra = {"objective": "reg:quantileerror", "quantile_alpha": q} if q else {}
+            if tweedie:
+                extra = {"objective": "reg:tweedie"}
             return XGBRegressor(
                 random_state=self.seed, n_jobs=self.n_jobs, tree_method="hist", **extra, **hp
             )
@@ -415,6 +424,8 @@ class ForecastingAdapter:
             from catboost import CatBoostRegressor
 
             extra = {"loss_function": f"Quantile:alpha={q}"} if q else {}
+            if tweedie:
+                extra = {"loss_function": "Tweedie:variance_power=1.5"}
             return CatBoostRegressor(
                 random_seed=self.seed,
                 thread_count=self.n_jobs,
@@ -561,7 +572,9 @@ class ForecastingAdapter:
             from statsforecast import StatsForecast
 
             train = self.data.loc[self.data[DS] <= cutoff, [UID, DS, Y]].dropna(subset=[Y])
-            sf = StatsForecast(models=self._statsforecast_models(), freq=self.freq, n_jobs=1)
+            sf = StatsForecast(
+                models=self._statsforecast_models(), freq=self.freq, n_jobs=self.n_jobs
+            )
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 fc = sf.forecast(df=train, h=len(dates))
@@ -703,9 +716,7 @@ def autogluon_predict(
     known = [*adapter.future_exog, *adapter.lagged_exog.values(), *adapter.extra]
     statics = None
     if adapter.static:
-        statics = (
-            adapter.data.groupby(UID, observed=True)[adapter.static].first().rename_axis("item_id")
-        )
+        statics = adapter.data.groupby(UID, observed=True)[adapter.static].first().reset_index()
     parts = []
     origins = adapter._origins(split)
     for i, (cutoff, dates) in enumerate(origins):
