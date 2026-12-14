@@ -1,0 +1,10 @@
+# AGENTS.md — desarrollo del framework `dsf`
+
+Estas reglas valen para cualquier agente de código (Claude Code, GitHub Copilot CLI u otro).
+
+- La fuente de verdad es `docs/SPEC.md`. Antes de cada sesión, léelo y sigue su §0.
+- Implementa por sesiones, en el orden de §15, sin adelantar funcionalidades de versiones posteriores (§14).
+- Si algo del SPEC es ambiguo, contradictorio o inviable, pregunta antes de implementar y registra la decisión en §18.
+- Código tipado y probado. Todo artefacto JSON se escribe y se lee a través de `src/dsf/schemas.py`; un cambio en un esquema sube su versión y actualiza las skills que lo leen.
+- Las skills de `src/dsf/project_template/.claude/skills/` cumplen las reglas de compatibilidad de §11.3 (deben funcionar igual en Claude Code y en Copilot).
+- Nunca agregues datos, nombres, reglas ni código de una empresa. Los ejemplos usan solo datasets públicos.
