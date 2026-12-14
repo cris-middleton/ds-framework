@@ -597,7 +597,6 @@ Cada sesión empieza leyendo `docs/SPEC.md` y termina con tests en verde y un co
 **Abiertas** (resolver antes de la sesión indicada):
 
 - [ ] Nombre del paquete y del repo; `dsf` es provisorio (sesión 2).
-- [ ] Repo público o privado, y licencia (MIT si se comparte) (sesión 2).
 - [ ] Retador por defecto: AutoGluon (mejor desempeño) o FLAML (más liviano) (sesión 6).
 - [ ] ¿Se comparte con el equipo desde la v0.1 o después del piloto? (sesión 8).
 - [ ] ¿Un mismo repo puede ser plugin de Claude Code y de Copilot CLI, o hacen falta dos empaquetados? (antes de la v0.3).
@@ -609,6 +608,7 @@ Cada sesión empieza leyendo `docs/SPEC.md` y termina con tests en verde y un co
 | --- | --- | --- |
 | 2026-12-13 | Forecasting primero; tabular en v0.2 | Caso de uso diario y código existente para reutilizar |
 | 2026-12-13 | Orquestador sobre librerías existentes, no un AutoML nuevo | El valor está en el encuadre, la validación y el registro de decisiones |
+| 2026-12-14 | Repo público con licencia MIT | Instalar `dsf` en el PC del trabajo sin credenciales personales; deja claro que es una librería propia y abierta |
 | 2026-12-14 | Capa IA compatible con Claude Code y GitHub Copilot | En el trabajo solo está habilitado Copilot; el framework no debe depender de un agente |
 | 2026-12-14 | `AGENTS.md` como fuente de verdad y `CLAUDE.md` de una línea que lo importa | Copilot lee `AGENTS.md` de forma nativa; Claude Code lo carga con el import |
 | 2026-12-14 | Skills solo en `.claude/skills/` | Es la única ubicación que leen ambos agentes; evita mantener dos copias |
