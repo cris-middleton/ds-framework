@@ -1,0 +1,41 @@
+card_version: 1
+project: m5-demo
+business:
+  question: "¿Cuántas unidades venderá cada producto-tienda en los próximos 28 días?"
+  decision: "Cantidad diaria a reponer"
+  decision_owner: "Planificación"
+  cost_of_error: "Quiebre y sobrestock cuestan parecido"
+  current_solution:
+    description: "Promedio de los últimos 28 días"
+    rule: moving_average_28
+task:
+  type: forecasting
+  subtype: point
+  target: sales
+  id_cols: [item_id, store_id]
+  time_col: date
+  freq: D
+  horizon: 28
+data:
+  path: data/raw/m5_subset.parquet
+  exogenous: [sell_price, event_name_1, snap]
+  known_in_future: [event_name_1, snap]
+  static_features: [dept_id, cat_id, state_id]
+validation:
+  scheme: rolling_origin
+  n_splits: 3
+  step: 28
+  holdout: {kind: last_periods, size: 28}
+metrics:
+  primary: wape
+  secondary: [mase, bias]
+acceptance:
+  min_relative_improvement: 0.05
+  must_beat_current_solution: true
+search:
+  n_trials: 50
+  timeout_minutes: 20
+  ensemble: weighted_mean
+  challenger: autogluon
+constraints:
+  seed: 42

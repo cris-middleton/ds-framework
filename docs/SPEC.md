@@ -519,8 +519,8 @@ Cada sesión empieza leyendo `docs/SPEC.md` y termina con tests en verde y un co
 
 **Abiertas** (resolver antes de la sesión indicada):
 
-- [ ] Nombre del paquete y del repo; `dsf` es provisorio (sesión 2).
-- [ ] Repo público o privado, y licencia (MIT si se comparte) (sesión 2).
+- [x] Nombre del paquete y del repo; `dsf` es provisorio (sesión 2). → paquete `dsf`, repo `ds-framework` (ver registro).
+- [x] Repo público o privado, y licencia (MIT si se comparte) (sesión 2). → privado y sin licencia por ahora (ver registro).
 - [ ] Retador por defecto: AutoGluon (mejor desempeño) o FLAML (más liviano) (sesión 6).
 - [ ] ¿Se comparte con el equipo desde la v0.1 o después del piloto? (sesión 8).
 
@@ -530,6 +530,17 @@ Cada sesión empieza leyendo `docs/SPEC.md` y termina con tests en verde y un co
 | --- | --- | --- |
 | 2026-12-13 | Forecasting primero; tabular en v0.2 | Caso de uso diario y código existente para reutilizar |
 | 2026-12-13 | Orquestador sobre librerías existentes, no un AutoML nuevo | El valor está en el encuadre, la validación y el registro de decisiones |
+| 2026-12-14 | Repo propio `cris-middleton/ds-framework` (privado), no una carpeta de work-utilitaries; paquete `dsf` | §13 describe un repo con su propio pyproject, lock y CI; work-utilitaries mezcla notebooks de trabajo (§17: separar lo de empresa) |
+| 2026-12-14 | Sin licencia mientras sea privado; MIT si se hace público | §18; se revisa en la sesión 8 junto con compartirlo |
+| 2026-12-14 | Sesión 1 (diagnóstico del repo de la empresa) queda pendiente; las sesiones 4 a 6 se implementan desde cero con las librerías del stack | No hay acceso al repo de modelos de la empresa; implementar desde cero también evita arrastrar código de empresa |
+| 2026-12-14 | `dsf validate` aplica las reglas que miran datos (columnas, historia) solo si `data.path` existe; si no, avisa que las omitió | Permite validar el card durante el encuadre, antes de tener los datos |
+| 2026-12-14 | Historia mínima en forecasting = horizonte (entrenamiento mínimo) + `step` × (`n_splits` − 1) + horizonte + tamaño del holdout | §7 pide que "alcance"; se fija un mínimo explícito y comprobable |
+| 2026-12-14 | En tabular con `time_col`, el tamaño del holdout `last_periods` se declara a mano (no hay default) | El tamaño razonable depende de la frecuencia y del problema |
+| 2026-12-14 | `clustering` no lleva target; `anomaly` puede llevar una columna de etiquetas en `target` (opcional) para `precision_at_k` | §7 dice que no llevan target, pero §8 usa precision@k "si hay algunas etiquetas" |
+| 2026-12-14 | `known_in_future` debe ser subconjunto de `exogenous`; el target y `predictions_col` no pueden ser features | Consecuencia directa de §7 |
+| 2026-12-14 | `acceptance.min_relative_improvement` vale 0 por defecto (basta con mejorar estrictamente al mejor baseline) | §7 no fija default |
+| 2026-12-14 | `dsf approve N` exige el Gate N−1 aprobado y vigente; el Gate 1 exige card válido y ruta nativa | §3 y §6 (Gate 1: "ruta nativa, card válido, aprobado") |
+| 2026-12-14 | `approvals.json` es append-only; vale la última aprobación de cada gate | Deja el historial de quién aprobó qué |
 
 ---
 
