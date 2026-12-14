@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
+
+import numpy as np
 
 
 class Direction(StrEnum):
@@ -135,3 +138,82 @@ def relative_improvement(
     if scale == 0:
         return 0.0 if gain == 0 else float("inf") if gain > 0 else float("-inf")
     return gain / scale
+
+
+# --------------------------------------------------------------------------- cálculo
+#
+# Implementaciones de las métricas puntuales que usan los adapters de la v0.1
+# (forecasting) y la v0.2 (regresión). Reciben arrays alineados.
+
+
+def objective_value(code: str, value: float, target: float = 0.0) -> float:
+    """Valor a optimizar: se maximiza en HIGHER y se minimiza en el resto."""
+    spec = METRICS[code]
+    if spec.direction is Direction.ZERO:
+        return abs(value)
+    if spec.direction is Direction.TARGET:
+        return abs(value - target)
+    return value
+
+
+def optimize_direction(code: str) -> str:
+    return "maximize" if METRICS[code].direction is Direction.HIGHER else "minimize"
+
+
+def _arrays(y: Any, y_hat: Any) -> tuple[np.ndarray, np.ndarray]:
+    return np.asarray(y, dtype=float), np.asarray(y_hat, dtype=float)
+
+
+def wape(y: Any, y_hat: Any) -> float:
+    y, y_hat = _arrays(y, y_hat)
+    denom = np.abs(y).sum()
+    return float(np.abs(y - y_hat).sum() / denom) if denom else float("nan")
+
+
+def mae(y: Any, y_hat: Any) -> float:
+    y, y_hat = _arrays(y, y_hat)
+    return float(np.mean(np.abs(y - y_hat)))
+
+
+def rmse(y: Any, y_hat: Any) -> float:
+    y, y_hat = _arrays(y, y_hat)
+    return float(np.sqrt(np.mean((y - y_hat) ** 2)))
+
+
+def bias(y: Any, y_hat: Any) -> float:
+    """Sesgo relativo: (Σŷ − Σy) / Σ|y|. Positivo = sobrepronóstico."""
+    y, y_hat = _arrays(y, y_hat)
+    denom = np.abs(y).sum()
+    return float((y_hat - y).sum() / denom) if denom else float("nan")
+
+
+def r2(y: Any, y_hat: Any) -> float:
+    y, y_hat = _arrays(y, y_hat)
+    ss_tot = ((y - y.mean()) ** 2).sum()
+    return float(1 - ((y - y_hat) ** 2).sum() / ss_tot) if ss_tot else float("nan")
+
+
+def pinball(y: Any, y_hat: Any, quantile: float) -> float:
+    y, y_hat = _arrays(y, y_hat)
+    diff = y - y_hat
+    return float(np.mean(np.maximum(quantile * diff, (quantile - 1) * diff)))
+
+
+def mase(y: Any, y_hat: Any, scale: Any) -> float:
+    """MASE agregado: promedio de |error| / escala, con la escala de cada fila.
+
+    `scale` es, por serie, el MAE del pronóstico naive en el período de entrenamiento.
+    Las series con escala 0 (constantes) se excluyen.
+    """
+    y, y_hat = _arrays(y, y_hat)
+    scale = np.asarray(scale, dtype=float)
+    ok = scale > 0
+    if not ok.any():
+        return float("nan")
+    return float(np.mean(np.abs(y[ok] - y_hat[ok]) / scale[ok]))
+
+
+def coverage(y: Any, lo: Any, hi: Any) -> float:
+    y, lo = _arrays(y, lo)
+    hi = np.asarray(hi, dtype=float)
+    return float(np.mean((y >= lo) & (y <= hi)))

@@ -1,0 +1,113 @@
+# Model card · {{ card.project }}
+
+`run_id`: `{{ ev.run_id }}` · card `{{ manifest.card_hash }}` · datos `{{ manifest.data_hash }}`{% if manifest.git_commit %} · commit `{{ manifest.git_commit[:10] }}`{% endif %}
+
+
+## Problema y ruta
+
+- **Pregunta:** {{ card.business.question }}
+- **Decisión que apoya:** {{ card.business.decision }} ({{ card.business.decision_owner }})
+- **Costo del error:** {{ card.business.cost_of_error }}
+- **Tipo:** {{ card.task.type }}{% if card.task.subtype %} ({{ card.task.subtype }}){% endif %} · ruta {{ route }}
+{% if card.task.type == "forecasting" %}
+- **Unidad:** {{ card.task.id_cols | join(" × ") }} · frecuencia {{ card.task.freq }} · horizonte {{ card.task.horizon }}
+{% endif %}
+{% if card.business.current_solution %}
+- **Solución actual:** {{ card.business.current_solution.description or card.business.current_solution.rule }}
+{% endif %}
+
+## Datos
+
+- {{ audit.n_rows }} filas{% if eda.n_series %}, {{ eda.n_series }} series{% endif %}{% if eda.period_start %}, de {{ eda.period_start }} a {{ eda.period_end }}{% endif %}.
+- Hash de los datos: `{{ audit.data_hash }}`.
+{% if eda.demand_segments %}
+- Segmentos de demanda: {% for k, v in eda.demand_segments.items() %}{{ k }} {{ v | pct }}{% if not loop.last %}, {% endif %}{% endfor %}.
+{% endif %}
+{% if audit.findings %}
+- Advertencias de auditoría: {% for f in audit.findings %}{{ f.message }}{% if not loop.last %}; {% endif %}{% endfor %}.
+{% endif %}
+{% if flags %}
+- Banderas de fuga revisadas en el Gate 2: {% for f in flags %}{{ f.code }} ({{ f.columns | join(", ") }}){% if not loop.last %}; {% endif %}{% endfor %}.
+{% endif %}
+
+## Validación
+
+Esquema `{{ splits.scheme }}` con {{ splits.folds | length }} ventanas de CV.
+{% for f in splits.folds %}
+- Fold {{ f.fold }}: entrena hasta {{ f.train_end }}, valida de {{ f.valid_start }} a {{ f.valid_end }}.
+{% endfor %}
+{% if splits.holdout %}
+- Holdout (intocable durante las iteraciones): {{ splits.holdout.valid_start }} a {{ splits.holdout.valid_end }}. Evaluado {{ ev.holdout_evaluations }} {{ "vez" if ev.holdout_evaluations == 1 else "veces" }} en el proyecto.
+{% endif %}
+
+## Leaderboard en CV
+
+| Modelo | Tipo | {% for m in metric_cols %}{{ m }} | {% endfor %}
+
+|---|---|{% for m in metric_cols %}---:|{% endfor %}
+
+{% for r in board %}
+| {{ r.model }}{% if r.model == ev.best %} **(elegido)**{% endif %} | {{ r.kind }} | {% for m in metric_cols %}{{ r[m] | fmt }} | {% endfor %}
+
+{% endfor %}
+
+## Resultado
+
+Mejor candidato: **{{ ev.best }}** ({{ ev.best_kind }}), {{ ev.primary }} en CV = {{ ev.cv[ev.primary] | fmt }}.
+{% for c in ev.comparisons %}
+- Frente a {{ c.reference }}: {{ c.reference_value | fmt }} → {{ c.candidate_value | fmt }} (mejora {{ c.relative_improvement | pct }}{% if c.required %}, exigida {{ c.required | pct }}{% endif %}) {{ "✔" if c.passed else "✘" }}
+{% endfor %}
+
+**Criterios de aceptación en CV:** {{ "cumplidos" if ev.accepted else "no cumplidos" }}.
+{% for r in ev.reasons %}
+- {{ r }}
+{% endfor %}
+
+{% if ev.holdout %}
+### Holdout
+
+| Modelo | {% for m in metric_cols %}{{ m }} | {% endfor %}
+
+|---|{% for m in metric_cols %}---:|{% endfor %}
+
+{% for name, ms in ev.holdout.items() %}
+| {{ name }}{% if name == ev.best %} **(elegido)**{% endif %} | {% for m in metric_cols %}{{ ms.get(m) | fmt }} | {% endfor %}
+
+{% endfor %}
+
+Cambio de {{ ev.primary }} entre CV y holdout: {{ ev.holdout_drop | pct }} (positivo = empeora).
+{% if ev.final_model_uri %}
+Modelo final reentrenado con todos los datos y registrado en MLflow: `{{ ev.final_model_uri }}`.
+{% endif %}
+{% else %}
+El holdout todavía no se evaluó (`dsf evaluate --final`).
+{% endif %}
+
+{% if challenger and challenger.backend != "none" %}
+## Retador AutoML ({{ challenger.backend }})
+
+Mismos splits, {{ challenger.minutes }} min. {{ ev.primary }} en CV = {{ challenger.cv.get(ev.primary) | fmt }}{% if challenger.holdout %}; en holdout = {{ challenger.holdout.get(ev.primary) | fmt }}{% endif %}.
+{% endif %}
+
+## Análisis de error ({{ slices_source }})
+
+{% for name, rows in slices.items() %}
+**Por {{ name }}**{% if name == "series" %} (las de mayor volumen){% endif %}
+
+| Valor | n | Real | WAPE | Sesgo |
+|---|---:|---:|---:|---:|
+{% for r in rows %}
+| {{ r.value }} | {{ r.n }} | {{ r.actual | fmt }} | {{ r.wape | fmt }} | {{ r.bias | fmt }} |
+{% endfor %}
+
+{% endfor %}
+## Limitaciones conocidas
+
+- Las métricas de CV usan `{{ splits.scheme }}` sobre los datos de desarrollo; el holdout es la única medición no usada para elegir.
+{% if card.data.sample %}
+- La búsqueda usó una muestra de series (`data.sample`); el ajuste final usa todas.
+{% endif %}
+{% if ev.holdout_evaluations > 1 %}
+- El holdout se evaluó más de una vez: su resultado es optimista.
+{% endif %}
+- Importancia de variables (SHAP) llega en la v0.2.

@@ -47,3 +47,211 @@ def write(path: Path, artifact: Artifact) -> None:
 
 def read(path: Path, model: type[A]) -> A:
     return model.model_validate(json.loads(Path(path).read_text(encoding="utf-8")))
+
+
+# --------------------------------------------------------------------------- datos (etapas 1-2)
+
+
+class Finding(Artifact):
+    """Resultado de un control de §10."""
+
+    code: str
+    level: Literal["blocking", "warning"]
+    message: str
+    columns: list[str] = Field(default_factory=list)
+    count: int | None = None
+
+
+class AuditReport(Artifact):
+    """`artifacts/data/audit.json`."""
+
+    schema_version: Literal[1] = 1
+    created_at: datetime
+    data_hash: str
+    data_section_hash: str
+    n_rows: int
+    n_columns: int
+    n_series: int | None = None
+    findings: list[Finding] = Field(default_factory=list)
+
+    @property
+    def blocking(self) -> list[Finding]:
+        return [f for f in self.findings if f.level == "blocking"]
+
+
+class ColumnProfile(Artifact):
+    name: str
+    dtype: str
+    null_frac: float
+    n_unique: int
+    mean: float | None = None
+    std: float | None = None
+    min: float | str | None = None
+    max: float | str | None = None
+
+
+class EdaSummary(Artifact):
+    """`artifacts/data/eda_summary.json`."""
+
+    schema_version: Literal[1] = 1
+    created_at: datetime
+    data_hash: str
+    n_rows: int
+    n_series: int | None = None
+    period_start: str | None = None
+    period_end: str | None = None
+    columns: list[ColumnProfile]
+    target: dict[str, float] = Field(default_factory=dict)
+    # forecasting: tipo de demanda (Syntetos-Boylan) → share de series
+    demand_segments: dict[str, float] = Field(default_factory=dict)
+    notes: list[str] = Field(default_factory=list)
+
+
+class LeakageFlags(Artifact):
+    """`artifacts/data/leakage_flags.json`: advertencias para el Gate 2."""
+
+    schema_version: Literal[1] = 1
+    created_at: datetime
+    data_hash: str
+    flags: list[Finding] = Field(default_factory=list)
+
+
+# --------------------------------------------------------------------------- run (etapas 3-8)
+
+
+class SplitInfo(Artifact):
+    fold: int | Literal["holdout"]
+    # posiciones [inicio, fin) sobre el eje de tiempo ordenado (forecasting)
+    train_periods: tuple[int, int] | None = None
+    valid_periods: tuple[int, int] | None = None
+    train_end: str | None = None
+    valid_start: str | None = None
+    valid_end: str | None = None
+    # índices de fila (tabular, v0.2)
+    train_idx: list[int] | None = None
+    valid_idx: list[int] | None = None
+
+
+class SplitsFile(Artifact):
+    """`runs/<run_id>/splits.json`."""
+
+    schema_version: Literal[1] = 1
+    scheme: str
+    n_periods: int | None = None
+    folds: list[SplitInfo]
+    holdout: SplitInfo | None = None
+
+
+class FeaturesReport(Artifact):
+    """`runs/<run_id>/features_report.json`."""
+
+    schema_version: Literal[1] = 1
+    lags: list[int] | Literal["auto"]
+    rolling: list[int] | Literal["auto"]
+    calendar: list[str] = Field(default_factory=list)
+    future_exogenous: list[str] = Field(default_factory=list)
+    lagged_exogenous: dict[str, int] = Field(default_factory=dict)
+    static: list[str] = Field(default_factory=list)
+    extra: list[str] = Field(default_factory=list)
+    checks: list[Finding] = Field(default_factory=list)
+
+
+class FoldScore(Artifact):
+    fold: int | Literal["holdout"]
+    metrics: dict[str, float]
+
+
+class ModelResult(Artifact):
+    name: str
+    kind: Literal["baseline", "current_solution", "ml", "ensemble", "challenger"]
+    params: dict[str, object] = Field(default_factory=dict)
+    cv: dict[str, float] = Field(default_factory=dict)
+    folds: list[FoldScore] = Field(default_factory=list)
+    n_trials: int | None = None
+    fit_seconds: float | None = None
+
+
+class ModelResults(Artifact):
+    """`baselines.json`, `search.json` y `ensemble.json`."""
+
+    schema_version: Literal[1] = 1
+    primary: str
+    results: list[ModelResult] = Field(default_factory=list)
+    weights: dict[str, float] | None = None  # solo ensemble
+
+
+class Comparison(Artifact):
+    reference: str
+    reference_value: float
+    candidate_value: float
+    relative_improvement: float
+    required: float
+    passed: bool
+
+
+class EvalReport(Artifact):
+    """`runs/<run_id>/eval.json`."""
+
+    schema_version: Literal[1] = 1
+    run_id: str
+    created_at: datetime
+    primary: str
+    best: str
+    best_kind: str
+    cv: dict[str, float]
+    comparisons: list[Comparison] = Field(default_factory=list)
+    accepted: bool
+    reasons: list[str] = Field(default_factory=list)
+    holdout: dict[str, dict[str, float]] | None = None  # modelo → métricas en holdout
+    holdout_evaluations: int = 0
+    final_model_uri: str | None = None
+    holdout_drop: float | None = None  # caída relativa de la primaria CV → holdout
+
+
+class ChallengerReport(Artifact):
+    """`runs/<run_id>/challenger.json`."""
+
+    schema_version: Literal[1] = 1
+    backend: Literal["autogluon", "flaml", "none"]
+    minutes: float
+    cv: dict[str, float] = Field(default_factory=dict)
+    folds: list[FoldScore] = Field(default_factory=list)
+    holdout: dict[str, float] | None = None
+    note: str | None = None
+
+
+class StageRecord(Artifact):
+    name: str
+    started_at: datetime
+    seconds: float
+    status: Literal["ok", "failed", "skipped"]
+    detail: str | None = None
+
+
+class Manifest(Artifact):
+    """`runs/<run_id>/manifest.json` (§12)."""
+
+    schema_version: Literal[1] = 1
+    run_id: str
+    created_at: datetime
+    card_hash: str
+    data_hash: str
+    git_commit: str | None = None
+    seed: int
+    libraries: dict[str, str] = Field(default_factory=dict)
+    stages: list[StageRecord] = Field(default_factory=list)
+    skip_gates: bool = False
+    holdout_evaluations: int = 0
+
+
+class HoldoutEvent(Artifact):
+    run_id: str
+    at: datetime
+    model: str
+
+
+class HoldoutLog(Artifact):
+    """`artifacts/holdout_log.json`: cada evaluación del holdout en el proyecto."""
+
+    schema_version: Literal[1] = 1
+    events: list[HoldoutEvent] = Field(default_factory=list)

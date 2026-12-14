@@ -28,6 +28,7 @@ GATE_SECTIONS: dict[int, tuple[str, ...]] = {
     3: ("run_id",),
 }
 GATE_NAMES = {1: "encuadre", 2: "datos (EDA)", 3: "decisión"}
+STATE_LABELS = {"approved": "aprobado", "pending": "pendiente", "reopened": "reabierto"}
 
 GateState = Literal["approved", "pending", "reopened"]
 

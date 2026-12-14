@@ -1,21 +1,28 @@
 """CLI `dsf` (SPEC §2 y §13).
 
-En la v0.1-dev solo `init`, `validate`, `approve` y `status` tienen lógica; el resto de
-los comandos existen con su firma y avisan en qué sesión del plan (§15) se implementan.
+Los comandos de etapa ejecutan las etapas previas que falten y se detienen ante un gate
+pendiente (código de salida 3).
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from dsf import gates
+from dsf.adapters.base import AdapterNotAvailable
 from dsf.card import CARD_FILENAME, Card, CardError, Issue, load_card, validate
+from dsf.errors import GatePending, StageBlocked
+from dsf.pipeline import Context, evaluate_final, run_until, stage_status
+from dsf.pipeline import report as report_stage
 from dsf.project import init_project
 from dsf.routes import route_for
+from dsf.runtime import Project
 
 app = typer.Typer(
     help="dsf: del problema de negocio a una decisión de modelo justificada.",
@@ -28,7 +35,6 @@ ProjectDir = Annotated[
 ]
 
 EXIT_INVALID = 1
-EXIT_NOT_IMPLEMENTED = 2
 
 
 def _print_issues(issues: list[Issue]) -> None:
@@ -149,6 +155,14 @@ def approve(
                 fg="red",
             )
             raise typer.Exit(EXIT_INVALID)
+    if gate == 3 and run_id is None:
+        last = Project(project, card).compatible_run()
+        if last is None or not last.done("evaluate_final"):
+            typer.secho(
+                "El Gate 3 necesita un run con `dsf evaluate --final` (o --run-id).", fg="red"
+            )
+            raise typer.Exit(EXIT_INVALID)
+        run_id = last.id
     try:
         approval = gates.approve(project, card, gate, by=by, run_id=run_id, note=note)
     except gates.GateError as exc:
@@ -175,11 +189,15 @@ def status(project: ProjectDir = Path(".")) -> None:
     next_gate = None
     for g in gates.GATE_SECTIONS:
         st = gates.status(card, approvals, g)
-        label = {"approved": "aprobado", "pending": "pendiente", "reopened": "reabierto"}
+        label = gates.STATE_LABELS
         extra = f" (cambió: {', '.join(st.changed)})" if st.changed else ""
         typer.echo(f"Gate {g} · {gates.GATE_NAMES[g]}: {label[st.state]}{extra}")
         if st.state != "approved" and next_gate is None:
             next_gate = g
+    if Project(project, card).data_path.exists():
+        st = stage_status(Project(project, card))
+        typer.echo(f"Run: {st.pop('run_id')}")
+        typer.echo("Etapas: " + " · ".join(f"{k} {v}" for k, v in st.items()))
     typer.echo(
         f"Siguiente: aprobar el Gate {next_gate}." if next_gate else "Todos los gates aprobados."
     )
@@ -187,74 +205,148 @@ def status(project: ProjectDir = Path(".")) -> None:
 
 # --------------------------------------------------------------------------- etapas
 
+EXIT_GATE = 3
 
-def _not_implemented(stage: str, session: int) -> None:
-    typer.secho(
-        f"`dsf {stage}` todavía no está implementado (sesión {session} del plan, SPEC §15).",
-        fg=typer.colors.YELLOW,
-        err=True,
-    )
-    raise typer.Exit(EXIT_NOT_IMPLEMENTED)
+
+@contextmanager
+def _stage_errors() -> Iterator[None]:
+    try:
+        yield
+    except GatePending as exc:
+        typer.secho(f"Detenido: {exc}", fg=typer.colors.YELLOW, err=True)
+        raise typer.Exit(EXIT_GATE) from None
+    except StageBlocked as exc:
+        typer.secho(f"{exc.stage}: {exc}", fg="red", err=True)
+        for f in exc.findings:
+            cols = f" ({', '.join(f.columns)})" if f.columns else ""
+            typer.secho(f"  ✗ [{f.code}] {f.message}{cols}", fg="red", err=True)
+        raise typer.Exit(EXIT_INVALID) from None
+    except (AdapterNotAvailable, CardError) as exc:
+        typer.secho(str(exc), fg="red", err=True)
+        raise typer.Exit(EXIT_INVALID) from None
+
+
+def _context(project: Path, skip_gates: bool = False) -> Context:
+    proj = Project(project, _load_or_exit(project))
+    return Context(proj, skip_gates=skip_gates, log=typer.echo)
+
+
+def _stage(project: Path, stage: str, force: bool, skip_gates: bool) -> None:
+    ctx = _context(project, skip_gates)
+    with _stage_errors():
+        run_until(ctx, stage, force=force)
+    for note in ctx.notes:
+        typer.secho(f"  ! {note}", fg=typer.colors.YELLOW)
+    if ctx._run is not None:
+        typer.echo(f"run_id: {ctx._run.id}")
+
+
+Force = Annotated[bool, typer.Option("--force", help="Rehacer esta etapa aunque esté al día.")]
+SkipGates = Annotated[
+    bool, typer.Option("--skip-gates", help="Solo pruebas: no exige gates (queda registrado).")
+]
 
 
 @app.command()
-def run(
-    project: ProjectDir = Path("."),
-    skip_gates: Annotated[bool, typer.Option("--skip-gates", help="Solo pruebas.")] = False,
-) -> None:
+def run(project: ProjectDir = Path("."), skip_gates: SkipGates = False) -> None:
     """Ejecuta las etapas pendientes hasta evaluate (CV); se detiene ante un gate."""
-    _not_implemented("run", 6)
+    ctx = _context(project, skip_gates)
+    with _stage_errors():
+        run_until(ctx, "evaluate")
+    for note in ctx.notes:
+        typer.secho(f"  ! {note}", fg=typer.colors.YELLOW)
+    from dsf import schemas
+    from dsf.evaluate import EVAL_FILE
+
+    ev = schemas.read(ctx.run.path(EVAL_FILE), schemas.EvalReport)
+    typer.echo(
+        f"run_id: {ctx.run.id} · mejor: {ev.best} · {ev.primary} CV = {ev.cv[ev.primary]:.4g}"
+    )
+    for r in ev.reasons:
+        typer.echo(f"  - {r}")
+    if ev.accepted:
+        typer.secho("Cumple acceptance en CV. Siguiente: `dsf evaluate --final`.", fg="green")
+    else:
+        typer.secho(
+            "No cumple acceptance: iterar (/next-iteration) y volver a `dsf run`.", fg="yellow"
+        )
 
 
 @app.command()
-def audit(project: ProjectDir = Path(".")) -> None:
+def audit(project: ProjectDir = Path("."), force: Force = False, skip_gates: SkipGates = False):
     """Auditoría de datos y controles bloqueantes de §10."""
-    _not_implemented("audit", 3)
+    _stage(project, "audit", force, skip_gates)
 
 
 @app.command()
-def eda(project: ProjectDir = Path(".")) -> None:
+def eda(project: ProjectDir = Path("."), force: Force = False, skip_gates: SkipGates = False):
     """EDA, segmentación y banderas de fuga."""
-    _not_implemented("eda", 3)
+    _stage(project, "eda", force, skip_gates)
 
 
 @app.command()
-def features(project: ProjectDir = Path(".")) -> None:
+def features(project: ProjectDir = Path("."), force: Force = False, skip_gates: SkipGates = False):
     """Splits y reporte de features con controles de fuga."""
-    _not_implemented("features", 3)
+    _stage(project, "features", force, skip_gates)
 
 
 @app.command()
-def baseline(project: ProjectDir = Path(".")) -> None:
+def baseline(project: ProjectDir = Path("."), force: Force = False, skip_gates: SkipGates = False):
     """Baselines y solución actual."""
-    _not_implemented("baseline", 5)
+    _stage(project, "baseline", force, skip_gates)
 
 
 @app.command()
-def search(project: ProjectDir = Path(".")) -> None:
-    """Búsqueda de modelos con Optuna."""
-    _not_implemented("search", 4)
+def search(project: ProjectDir = Path("."), force: Force = False, skip_gates: SkipGates = False):
+    """Búsqueda de modelos con Optuna (estudio persistido: se reanuda si se corta)."""
+    _stage(project, "search", force, skip_gates)
 
 
 @app.command()
-def ensemble(project: ProjectDir = Path(".")) -> None:
+def ensemble(project: ProjectDir = Path("."), force: Force = False, skip_gates: SkipGates = False):
     """Ensembles y leaderboard."""
-    _not_implemented("ensemble", 4)
+    _stage(project, "ensemble", force, skip_gates)
 
 
 @app.command()
 def evaluate(
     project: ProjectDir = Path("."),
     final: Annotated[bool, typer.Option("--final", help="Evaluar en el holdout.")] = False,
+    yes: Annotated[bool, typer.Option("--yes", help="No pedir confirmación (--final).")] = False,
+    force: Annotated[
+        bool,
+        typer.Option("--force", help="--final aunque no cumpla acceptance (queda registrado)."),
+    ] = False,
+    skip_gates: SkipGates = False,
 ) -> None:
-    """Evaluación en CV, o en el holdout con --final."""
-    _not_implemented("evaluate", 6)
+    """Evaluación en CV, o en el holdout con --final (una sola vez, queda registrada)."""
+    if not final:
+        _stage(project, "evaluate", force, skip_gates)
+        return
+    ctx = _context(project, skip_gates)
+    n = len(ctx.project.holdout_log().events)
+    if not yes:
+        typer.confirm(
+            f"El holdout se evaluó {n} veces en este proyecto. ¿Evaluarlo ahora?", abort=True
+        )
+    with _stage_errors():
+        ev = evaluate_final(ctx, force=force)
+    typer.echo(f"run_id: {ctx.run.id} · {ev.best}")
+    for name, ms in (ev.holdout or {}).items():
+        typer.echo(f"  {name}: {ev.primary} = {ms.get(ev.primary, float('nan')):.4g}")
+    if ev.final_model_uri:
+        typer.echo(f"Modelo final: {ev.final_model_uri}")
+    typer.echo("Siguiente: `dsf report` y /decision-memo.")
 
 
 @app.command()
 def report(project: ProjectDir = Path(".")) -> None:
-    """Model card y leaderboard."""
-    _not_implemented("report", 6)
+    """Model card y borrador de decision.md."""
+    ctx = _context(project)
+    with _stage_errors():
+        written = report_stage(ctx)
+    for path in written:
+        typer.echo(f"Escrito: {path}")
 
 
 if __name__ == "__main__":  # pragma: no cover

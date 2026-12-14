@@ -135,9 +135,25 @@ def test_approve_requires_valid_native_card(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "stage",
-    ["run", "audit", "eda", "features", "baseline", "search", "ensemble", "evaluate", "report"],
+    ["run", "audit", "eda", "features", "baseline", "search", "ensemble", "evaluate"],
 )
-def test_pending_stages_exit_2(tmp_path: Path, stage: str) -> None:
+def test_stages_stop_at_gate_1(tmp_path: Path, stage: str) -> None:
     write_card(tmp_path, load_example("m5"))
     res = invoke(stage, "-p", str(tmp_path))
-    assert res.exit_code == 2
+    assert res.exit_code == 3 and "Gate 1" in res.output
+
+
+def test_report_without_eval(tmp_path: Path) -> None:
+    from tests.conftest import make_project
+
+    make_project(tmp_path, gates=True)
+    res = invoke("report", "-p", str(tmp_path))
+    assert res.exit_code == 1 and "eval.json" in res.output
+
+
+def test_approve_3_needs_final(tmp_path: Path) -> None:
+    from tests.conftest import make_project
+
+    make_project(tmp_path, gates=True)
+    res = invoke("approve", "3", "-p", str(tmp_path))
+    assert res.exit_code == 1 and "--final" in res.output

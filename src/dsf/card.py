@@ -79,6 +79,7 @@ class Data(_Strict):
     static_features: list[str] = Field(default_factory=list)
     drop_cols: list[str] = Field(default_factory=list)
     sample: Sample | None = None
+    max_target_null: Annotated[float, Field(ge=0, le=1)] = 0.05  # §10: bloqueante configurable
 
 
 class Features(_Strict):
@@ -121,7 +122,7 @@ class Search(_Strict):
     timeout_minutes: PositiveInt = 60
     ensemble: Literal["none", "mean", "weighted_mean", "stacking"] = "weighted_mean"
     challenger: Literal["none", "autogluon", "flaml"] = "autogluon"
-    challenger_minutes: PositiveInt = 15
+    challenger_minutes: Annotated[float, Field(gt=0)] = 15
 
 
 class Constraints(_Strict):
