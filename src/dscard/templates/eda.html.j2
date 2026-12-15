@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>EDA · {{ card.project }}</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 960px; color: #222; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.9rem; }
+  th, td { border-bottom: 1px solid #ddd; padding: 0.35rem 0.5rem; text-align: left; }
+  th { background: #f5f5f5; }
+  .warn { color: #8a5300; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<h1>EDA · {{ card.project }}</h1>
+<p>{{ card.business.question }}</p>
+<p>{{ summary.n_rows }} filas{% if summary.n_series %} · {{ summary.n_series }} series{% endif %}
+{% if summary.period_start %} · {{ summary.period_start }} a {{ summary.period_end }}{% endif %}
+· datos <code>{{ summary.data_hash }}</code></p>
+
+<h2>Banderas de fuga (revisar en el Gate 2)</h2>
+{% if flags %}
+<ul>{% for f in flags %}<li class="warn"><strong>{{ f.code }}</strong>: {{ f.message }}
+{% if f.columns %}({{ f.columns | join(", ") }}){% endif %}</li>{% endfor %}</ul>
+{% else %}<p>Sin banderas.</p>{% endif %}
+
+{% if summary.target %}
+<h2>Target · {{ card.task.target }}</h2>
+<table><tr>{% for k in summary.target %}<th>{{ k }}</th>{% endfor %}</tr>
+<tr>{% for v in summary.target.values() %}<td class="num">{{ "%.4g" | format(v) }}</td>{% endfor %}</tr></table>
+{% endif %}
+
+{% if summary.demand_segments %}
+<h2>Segmentos de demanda (Syntetos-Boylan)</h2>
+<table><tr><th>Segmento</th><th>Share de series</th></tr>
+{% for k, v in summary.demand_segments.items() %}<tr><td>{{ k }}</td><td class="num">{{ "%.1f" | format(100 * v) }} %</td></tr>{% endfor %}
+</table>
+{% endif %}
+
+<h2>Columnas</h2>
+<table><tr><th>Columna</th><th>Tipo</th><th>Nulos</th><th>Únicos</th><th>Media</th><th>Mín</th><th>Máx</th></tr>
+{% for c in summary.columns %}<tr><td>{{ c.name }}</td><td>{{ c.dtype }}</td>
+<td class="num">{{ "%.1f" | format(100 * c.null_frac) }} %</td><td class="num">{{ c.n_unique }}</td>
+<td class="num">{{ c.mean if c.mean is not none else "" }}</td><td class="num">{{ c.min if c.min is not none else "" }}</td>
+<td class="num">{{ c.max if c.max is not none else "" }}</td></tr>{% endfor %}
+</table>
+{% for n in summary.notes %}<p><em>{{ n }}</em></p>{% endfor %}
+</body>
+</html>

@@ -1,0 +1,31 @@
+card_version: 1
+project: adult-demo
+business:
+  question: "¿Qué personas tienen ingresos sobre 50K?"
+  decision: "A quién ofrecer un producto premium"
+  decision_owner: "Marketing"
+  cost_of_error: "Ofrecer a quien no califica cuesta 1; no ofrecer a quien califica cuesta 5"
+task:
+  type: classification
+  subtype: binary
+  target: class
+data:
+  path: data/raw/adult.parquet
+validation:
+  scheme: stratified_kfold
+  n_splits: 5
+  holdout: {kind: fraction, size: 0.2}
+metrics:
+  primary: roc_auc
+  secondary: [brier, log_loss, expected_cost]
+  costs: {fp: 1, fn: 5}
+  threshold: optimize_cost
+acceptance:
+  min_relative_improvement: 0.02
+search:
+  n_trials: 50
+  timeout_minutes: 15
+  ensemble: weighted_mean
+  challenger: flaml
+constraints:
+  seed: 42

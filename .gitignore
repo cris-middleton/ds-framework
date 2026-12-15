@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.coverage
+coverage.xml
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+# datos y artefactos locales de los ejemplos
+examples/*/data/
+examples/*/runs/
+examples/*/artifacts/
+examples/*/mlruns/
+mlruns/
+.cache/

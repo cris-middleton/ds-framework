@@ -1,0 +1,9 @@
+data/
+mlruns/
+*.pkl
+*.joblib
+runs/*/models/
+runs/*/study.db
+.ipynb_checkpoints/
+__pycache__/
+.venv/
