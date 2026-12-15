@@ -1,16 +1,16 @@
 ---
 name: review-eda
-description: Revisión del EDA y de las banderas de fuga de un proyecto dsf antes del Gate 2. Usar después de `dsf run` o `dsf eda`, cuando el flujo se detiene esperando el Gate 2.
+description: Revisión del EDA y de las banderas de fuga de un proyecto dsf antes del Gate 2. Usar después de `dsf run --json` o `dsf eda --json`, cuando el flujo se detiene esperando el Gate 2.
 ---
 
 # /review-eda — revisión de datos y Gate 2
 
-Objetivo: decidir qué features entran, documentar las fugas revisadas y, con aprobación,
-`dsf approve 2`. Toda conclusión sale de los artefactos; no recalcules a mano.
+Objetivo: decidir qué features entran, documentar las fugas revisadas y dejar listo el
+Gate 2 para que la persona lo apruebe. Toda conclusión sale de los artefactos; no recalcules a mano.
 
 ## Pasos
 
-1. Si faltan los artefactos, correr `dsf eda` (corre la auditoría si hace falta).
+1. Correr `dsf eda --json` (corre la auditoría si hace falta; si está al día no rehace nada).
 2. Leer:
    - `artifacts/data/audit.json`: hallazgos bloqueantes (si los hay, el flujo no sigue) y advertencias.
    - `artifacts/data/eda_summary.json`: filas, series, período, target, `demand_segments`.
@@ -30,11 +30,12 @@ Objetivo: decidir qué features entran, documentar las fugas revisadas y, con ap
    confirmación. Recordar que cambiar `data` reabre el Gate 2 y obliga a rehacer la auditoría.
 7. **Registrar en `iterations.md`** las hipótesis iniciales (una fila por hipótesis, sin
    `run_id` todavía).
-8. Resumir en 5 líneas lo revisado y preguntar si se aprueba el Gate 2. Solo con un sí
-   explícito: `dsf approve 2`.
+8. Resumir en 5 líneas lo revisado y pedir a la persona que apruebe el Gate 2 corriendo en
+   su terminal `dsf approve 2`. No intentar correrlo: `dsf` lo rechaza si lo corre un agente.
 
 ## Reglas
 
 - Antes de aceptar una feature, verificar que estará disponible al predecir
   (`known_in_future`, estática o con rezago ≥ horizonte).
 - Nunca editar el card sin mostrar el diff.
+- No abrir archivos de `data/` ni `mlruns/`: todo sale de `artifacts/data/`.

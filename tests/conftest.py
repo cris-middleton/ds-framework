@@ -10,6 +10,12 @@ import yaml
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
+@pytest.fixture(autouse=True)
+def _dsf_test_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Los tests corren sin terminal: DSF_TEST_MODE=1 (SPEC §11.4). Los tests de TTY lo quitan."""
+    monkeypatch.setenv("DSF_TEST_MODE", "1")
+
+
 def load_example(name: str) -> dict[str, Any]:
     return yaml.safe_load((EXAMPLES / name / "problem_card.yaml").read_text(encoding="utf-8"))
 

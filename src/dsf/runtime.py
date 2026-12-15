@@ -132,9 +132,16 @@ class Project:
             return schemas.read(self.holdout_log_path, schemas.HoldoutLog)
         return schemas.HoldoutLog()
 
-    def record_holdout(self, run_id: str, model: str) -> int:
+    def record_holdout(self, run_id: str, model: str, mode: str = "terminal") -> int:
         log = self.holdout_log()
-        log.events.append(schemas.HoldoutEvent(run_id=run_id, at=datetime.now(UTC), model=model))
+        log.events.append(
+            schemas.HoldoutEvent(
+                run_id=run_id,
+                at=datetime.now(UTC),
+                model=model,
+                mode=mode,  # type: ignore[arg-type]
+            )
+        )
         self.holdout_log_path.parent.mkdir(parents=True, exist_ok=True)
         schemas.write(self.holdout_log_path, log)
         return len(log.events)

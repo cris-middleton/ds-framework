@@ -92,6 +92,7 @@ def approve(
     run_id: str | None = None,
     note: str | None = None,
     now: datetime | None = None,
+    mode: Literal["terminal", "test_mode"] = "terminal",
 ) -> schemas.Approval:
     """Registra la aprobación. Exige que el gate anterior esté aprobado y vigente."""
     if gate not in GATE_SECTIONS:
@@ -108,6 +109,7 @@ def approve(
         hashes=gate_hashes(card, gate, run_id),
         run_id=run_id if gate == 3 else None,
         note=note,
+        mode=mode,
     )
     approvals.approvals.append(approval)
     schemas.write(Path(project_dir) / APPROVALS_FILENAME, approvals)

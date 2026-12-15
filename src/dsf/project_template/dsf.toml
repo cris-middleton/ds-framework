@@ -1,0 +1,8 @@
+# Configuración del proyecto para dsf (SPEC §11.5).
+
+[ai]
+# Si es true, `dsf profile --sample` entrega hasta 20 filas reales a la IA.
+# Déjalo en false con datos de empresa.
+allow_row_sample = false
+# Columnas de las que la IA solo ve tipo, nulos y cardinalidad (nunca valores).
+sensitive_cols = []

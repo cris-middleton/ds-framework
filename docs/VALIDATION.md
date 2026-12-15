@@ -17,6 +17,9 @@ corrida están en [`examples/m5/resultado/`](../examples/m5/resultado/).
 | `model_card.md` y `decision.md` se generan y se entienden sin abrir el código | ✔ (a revisar por una persona) | `examples/m5/resultado/model_card.md` |
 | CI en verde, cobertura ≥ 70 % en `src/dsf/` | ✔ | GitHub Actions (3.11 y 3.12); cobertura local 94 % |
 | El repo no contiene datos, nombres ni reglas de ninguna empresa | ✔ | Solo M5 y adult (públicos) y datos sintéticos en los tests |
+| Las 4 skills corren de punta a punta en Claude Code y en Copilot CLI | Pendiente | Requiere una sesión real en cada agente; las skills cumplen §11.3 y usan solo la CLI con `--json`. Se valida en el piloto (sesión 8) |
+| Un test de CI verifica que cada `SKILL.md` cumple §11.3 | ✔ | `tests/test_skills.py` (y un caso que falla por cada regla) |
+| `approve` y `evaluate --final` no corren sin terminal salvo con `DSF_TEST_MODE=1`, registrado | ✔ | `tests/test_human.py`: sin terminal salen con código 2 y no escriben nada; con terminal piden el nombre del proyecto; el modo de prueba queda en `approvals.json`, `holdout_log.json`, el manifest y el model card |
 
 ## Resultado de la corrida M5
 

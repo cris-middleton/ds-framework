@@ -7,6 +7,9 @@ baselines, la solución actual y un AutoML retador, en un holdout intocable).
 La especificación completa está en [docs/SPEC.md](docs/SPEC.md). Estado: v0.1 en desarrollo
 (forecasting multiserie).
 
+Funciona con Claude Code y con GitHub Copilot (CLI, VS Code y cloud agent): las reglas para
+el agente están en [AGENTS.md](AGENTS.md) y la capa IA se describe en la §11 del SPEC.
+
 ## Instalación
 
 ```bash
@@ -18,23 +21,28 @@ uv run dsf --help
 ## Uso
 
 ```bash
-dsf init reposicion-quincenal     # estructura + problem card + skills de Claude Code
+dsf init reposicion-quincenal     # estructura + problem card + AGENTS.md + skills
 cd reposicion-quincenal
-# encuadre con /frame-problem en Claude Code, o editando problem_card.yaml
-dsf validate && dsf approve 1     # Gate 1
+# encuadre: abrir `claude` o `copilot` en la carpeta y usar /frame-problem
+dsf validate
+dsf approve 1                     # Gate 1 (solo en una terminal interactiva)
 dsf run                           # audit + eda; se detiene en el Gate 2 (/review-eda)
 dsf approve 2
 dsf run                           # features → baselines → búsqueda → ensemble → evaluación (CV)
 # iterar con /next-iteration hasta cumplir acceptance
-dsf evaluate --final              # holdout, una vez; reentrena y registra el modelo final
+dsf evaluate --final              # holdout, una vez (terminal interactiva); registra el modelo final
 dsf report                        # model_card.md + borrador de decision.md (/decision-memo)
 dsf approve 3                     # Gate 3
-dsf status                        # etapa actual y gates pendientes
+dsf status --json                 # etapa actual y gates pendientes
 ```
+
+`dsf approve` y `dsf evaluate --final` los corre siempre una persona: piden escribir el
+nombre del proyecto y no corren sin terminal, así que un agente no puede aprobar gates ni
+mirar el holdout.
 
 Ejemplos: [`examples/m5`](examples/m5) (forecasting, de punta a punta) y
 [`examples/adult`](examples/adult) (card de clasificación; tabular llega en la v0.2).
 
 ## Desarrollo
 
-Ver [CLAUDE.md](CLAUDE.md). `uv run ruff check . && uv run pytest --cov`.
+Ver [AGENTS.md](AGENTS.md). `uv run ruff check . && uv run pytest --cov`.

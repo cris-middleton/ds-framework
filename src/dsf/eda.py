@@ -14,6 +14,7 @@ from dsf import schemas
 from dsf.adapters.base import AdapterNotAvailable, get_adapter
 from dsf.audit import is_fresh, run_audit
 from dsf.runtime import Project
+from dsf.settings import load_settings
 
 SUMMARY_FILE = "eda_summary.json"
 FLAGS_FILE = "leakage_flags.json"
@@ -26,7 +27,10 @@ SUSPICIOUS_NAME = re.compile(
 PROFILE_SAMPLE_ROWS = 200_000
 
 
-def profile_columns(df: pd.DataFrame) -> list[schemas.ColumnProfile]:
+def profile_columns(
+    df: pd.DataFrame, sensitive: set[str] | frozenset[str] = frozenset()
+) -> list[schemas.ColumnProfile]:
+    """Perfil por columna; las sensibles (dsf.toml) no exponen valores (§11.5)."""
     out = []
     for col in df.columns:
         s = df[col]
@@ -36,7 +40,9 @@ def profile_columns(df: pd.DataFrame) -> list[schemas.ColumnProfile]:
             null_frac=round(float(s.isna().mean()), 6),
             n_unique=int(s.nunique(dropna=True)),
         )
-        if pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s):
+        if col in sensitive:
+            pass
+        elif pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s):
             desc = s.describe()
             p.mean, p.std = _num(desc.get("mean")), _num(desc.get("std"))
             p.min, p.max = _num(desc.get("min")), _num(desc.get("max"))
@@ -121,6 +127,15 @@ def leakage_flags(project: Project, df: pd.DataFrame) -> list[schemas.Finding]:
     return flags
 
 
+def _summary_notes(n_sample: int, n_rows: int, sensitive: set[str]) -> list[str]:
+    notes = []
+    if n_sample < n_rows:
+        notes.append(f"perfil calculado sobre una muestra de {n_sample} filas")
+    if sensitive:
+        notes.append(f"columnas sensibles, sin valores (dsf.toml): {sorted(sensitive)}")
+    return notes
+
+
 def run_eda(project: Project, force: bool = False) -> schemas.EdaSummary:
     run_audit(project)
     path = project.data_artifacts / SUMMARY_FILE
@@ -129,6 +144,7 @@ def run_eda(project: Project, force: bool = False) -> schemas.EdaSummary:
     card = project.card
     df = project.load_data()
     sample = df.sample(n=PROFILE_SAMPLE_ROWS, random_state=0) if len(df) > 200_000 else df
+    sensitive = set(load_settings(project.dir).ai.sensitive_cols)
     target_stats: dict[str, float] = {}
     if card.task.target and card.task.target in df:
         y = pd.to_numeric(df[card.task.target], errors="coerce")
@@ -140,6 +156,8 @@ def run_eda(project: Project, force: bool = False) -> schemas.EdaSummary:
             "zero_frac": float((y == 0).mean()),
             "null_frac": float(y.isna().mean()),
         }
+        if card.task.target in sensitive:
+            target_stats = {"null_frac": target_stats["null_frac"]}
     extra: dict[str, object] = {}
     try:
         adapter = get_adapter(card)
@@ -157,12 +175,10 @@ def run_eda(project: Project, force: bool = False) -> schemas.EdaSummary:
         n_series=extra.get("n_series"),  # type: ignore[arg-type]
         period_start=extra.get("period_start"),  # type: ignore[arg-type]
         period_end=extra.get("period_end"),  # type: ignore[arg-type]
-        columns=profile_columns(sample),
+        columns=profile_columns(sample, sensitive),
         target=target_stats,
         demand_segments=extra.get("demand_segments", {}),  # type: ignore[arg-type]
-        notes=[f"perfil calculado sobre una muestra de {len(sample)} filas"]
-        if len(sample) < len(df)
-        else [],
+        notes=_summary_notes(len(sample), len(df), sensitive),
     )
     flags = schemas.LeakageFlags(
         created_at=summary.created_at,

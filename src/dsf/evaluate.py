@@ -209,8 +209,12 @@ def run_evaluate_final(
     plan: SplitPlan,
     tracker: Tracker,
     force: bool = False,
+    mode: str = "terminal",
 ) -> schemas.EvalReport:
-    """Evalúa una vez en el holdout, reentrena con todo y registra el modelo final."""
+    """Evalúa una vez en el holdout, reentrena con todo y registra el modelo final.
+
+    La confirmación humana (§11.4) la hace la CLI antes de llamar acá; `mode` la registra.
+    """
     card = project.card
     primary = card.metrics.primary or ""
     if not run.path(EVAL_FILE).exists():
@@ -248,8 +252,10 @@ def run_evaluate_final(
             holdout[f"challenger_{ch.backend}"] = ch.holdout
             schemas.write(challenger_path, ch)
 
-    count = project.record_holdout(run.id, report.best)
-    run.update_manifest(holdout_evaluations=count)
+    count = project.record_holdout(run.id, report.best, mode)
+    run.update_manifest(
+        holdout_evaluations=count, test_mode=run.manifest.test_mode or mode == "test_mode"
+    )
     adapter.error_slices(best_preds, card).to_csv(run.path(SLICES_HOLDOUT_FILE), index=False)
 
     cv_value, ho_value = report.cv[primary], holdout[report.best][primary]

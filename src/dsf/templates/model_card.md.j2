@@ -101,6 +101,18 @@ Mismos splits, {{ challenger.minutes }} min. {{ ev.primary }} en CV = {{ challen
 {% endfor %}
 
 {% endfor %}
+## Trazabilidad
+
+{% for a in approvals %}
+- Gate {{ a.gate }} aprobado por {{ a.approved_by }} el {{ a.approved_at.strftime("%Y-%m-%d %H:%M") }} UTC{% if a.run_id %} (run `{{ a.run_id }}`){% endif %}{% if a.mode == "test_mode" %} **[modo de prueba: DSF_TEST_MODE=1, sin terminal]**{% endif %}.
+{% endfor %}
+{% if manifest.skip_gates %}
+- **Este run se ejecutó con `--skip-gates`.**
+{% endif %}
+{% if test_mode %}
+- **Advertencia:** algún paso humano (aprobación o evaluación del holdout) corrió en modo de prueba (`DSF_TEST_MODE=1`), no por una persona en su terminal.
+{% endif %}
+
 ## Limitaciones conocidas
 
 - Las métricas de CV usan `{{ splits.scheme }}` sobre los datos de desarrollo; el holdout es la única medición no usada para elegir.

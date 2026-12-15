@@ -1,6 +1,6 @@
 ---
 name: decision-memo
-description: Redacta decision.md en lenguaje de negocio a partir de la evaluación final en holdout de un proyecto dsf y lleva al Gate 3. Usar después de `dsf evaluate --final` y `dsf report`.
+description: Redacta decision.md en lenguaje de negocio a partir de la evaluación final en holdout de un proyecto dsf y lleva al Gate 3. Usar cuando el modelo cumple acceptance en CV o después de que la persona corrió `dsf evaluate --final`.
 ---
 
 # /decision-memo — memo de decisión y Gate 3
@@ -10,10 +10,13 @@ aprobación del Gate 3.
 
 ## Pasos
 
-1. Verificar que el holdout está evaluado: `runs/<run_id>/eval.json` debe tener `holdout`.
-   Si no, detenerse: correr `dsf evaluate --final` exige aprobación explícita del usuario.
-2. Si falta, correr `dsf report` (genera `model_card.md` y un borrador de `decision.md`).
-3. Leer `eval.json`, `model_card.md`, `challenger.json`, `iterations.md` y el card.
+1. Correr `dsf status --json` y verificar que `runs/<run_id>/eval.json` tiene `holdout`.
+   Si no, detenerse y pedir a la persona que corra en su terminal `dsf evaluate --final`.
+   No intentar correrlo: `dsf` lo rechaza si lo corre un agente.
+2. Correr `dsf report --json` (genera `runs/<run_id>/model_card.md` y un borrador de
+   `decision.md`).
+3. Leer `runs/<run_id>/eval.json`, `runs/<run_id>/model_card.md`,
+   `runs/<run_id>/challenger.json`, `iterations.md` y `problem_card.yaml`.
 4. **Redactar `decision.md`** con estas secciones, en lenguaje de negocio:
    - **Decisión:** adoptar, no adoptar o iterar, en una frase.
    - **Impacto esperado:** traducir la mejora de la métrica a la decisión del card
@@ -27,10 +30,11 @@ aprobación del Gate 3.
 5. **Si el holdout decepciona** (empeora bastante respecto de CV): no iterar contra el
    holdout. Documentarlo y proponer una de tres salidas: aceptar con advertencia, rediseñar
    la validación o reservar un holdout nuevo con datos más recientes.
-6. Mostrar el memo y preguntar si se aprueba la decisión. Solo con un sí explícito:
+6. Mostrar el memo y pedir a la persona que apruebe la decisión corriendo en su terminal
    `dsf approve 3` (usa el run con `evaluate --final`).
 
 ## Reglas
 
 - Toda cifra cita su `run_id` y su métrica.
 - No reentrenar ni reevaluar nada desde esta skill.
+- No abrir archivos de `data/`, `mlruns/` ni modelos.

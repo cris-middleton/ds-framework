@@ -5,16 +5,17 @@ description: Encuadre de un proyecto dsf (etapa 0). Entrevista de hasta 8 pregun
 
 # /frame-problem — encuadre del problema
 
-Objetivo: un `problem_card.yaml` válido (`dsf validate` sin errores) y un `route.md` que
+Objetivo: un `problem_card.yaml` válido (`dsf validate --json` sin errores) y un `route.md` que
 diga por qué la ruta es nativa, guiada o sin ML. No ajustes modelos ni calcules nada a mano.
 
 ## Pasos
 
 1. **Leer lo que hay.**
-   - `problem_card.yaml` (lo que dejó `dsf init`) y `route.md`.
-   - Si existe `data.path`, mirar el esquema y una muestra de 200 filas:
-     `python -c "import pandas as pd; df = pd.read_parquet('<path>'); print(df.dtypes); print(df.sample(200, random_state=0).head(20))"`
-     (o `read_csv` si es CSV). Solo para entender columnas y granularidad.
+   - `problem_card.yaml` (lo que dejó la creación del proyecto) y `route.md`.
+   - Si existe `data.path`, correr `dsf profile --json`: columnas, tipos, nulos, cardinalidad,
+     rangos, número de series y período. Nunca abrir el archivo de datos directamente.
+   - Solo si `dsf.toml` tiene `ai.allow_row_sample = true` y hace falta ver filas:
+     `dsf profile --sample --json` (hasta 20 filas, sin columnas sensibles).
 
 2. **Entrevista: máximo 8 preguntas, una por mensaje,** saltando las que ya respondan el card
    o los datos. En este orden:
@@ -49,10 +50,11 @@ diga por qué la ruta es nativa, guiada o sin ML. No ajustes modelos ni calcules
 6. **Mostrar el diff del card y pedir confirmación antes de escribirlo.** Nunca editar el
    card sin mostrar el diff. Luego escribir `problem_card.yaml` y `route.md`.
 
-7. **Validar:** `dsf validate`. Corregir con el usuario cada error que aparezca.
+7. **Validar:** `dsf validate --json`. Corregir con el usuario cada error que aparezca.
 
 8. **Gate 1:** resumir el encuadre en 5 líneas (decisión, unidad, horizonte, métrica,
-   validación) y preguntar si se aprueba. Solo con un sí explícito: `dsf approve 1`.
+   validación) y pedir a la persona que lo apruebe corriendo en su terminal `dsf approve 1`.
+   No intentar correrlo: `dsf` lo rechaza si no hay una persona en la terminal.
 
 ## Reglas
 
@@ -60,3 +62,4 @@ diga por qué la ruta es nativa, guiada o sin ML. No ajustes modelos ni calcules
   Gate 1 ya estaba aprobado, decirlo: reabre el Gate 1.
 - No inventar columnas: toda columna del card debe existir en los datos.
 - No usar datos de otros proyectos ni de ejemplos para completar el card.
+- No abrir archivos de `data/`, `mlruns/` ni modelos.

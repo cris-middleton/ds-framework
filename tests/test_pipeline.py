@@ -80,7 +80,7 @@ def test_full_flow(tmp_path: Path) -> None:
     assert res.output.count("al día") == 5
 
     # holdout: solo con --final, queda contado
-    res = cli(tmp_path, "evaluate", "--final", "--yes")
+    res = cli(tmp_path, "evaluate", "--final")
     assert res.exit_code == 0, res.output
     ev = schemas.read(run.path("eval.json"), schemas.EvalReport)
     assert ev.holdout is not None and ev.holdout_evaluations == 1
@@ -114,7 +114,7 @@ def test_final_requires_acceptance(tmp_path: Path) -> None:
     card = forecasting_card(**{"acceptance.min_relative_improvement": 0.9})
     make_project(tmp_path, card=card, gates=True)
     assert cli(tmp_path, "run").exit_code == 0
-    res = cli(tmp_path, "evaluate", "--final", "--yes")
+    res = cli(tmp_path, "evaluate", "--final")
     assert res.exit_code == 1 and "acceptance" in res.output
     assert not (tmp_path / "artifacts/holdout_log.json").exists()
 

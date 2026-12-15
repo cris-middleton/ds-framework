@@ -7,7 +7,7 @@ from importlib.resources import files
 import pandas as pd
 from jinja2 import Environment
 
-from dsf import schemas
+from dsf import gates, schemas
 from dsf.ensemble import CHALLENGER_FILE, LEADERBOARD_FILE
 from dsf.errors import StageBlocked
 from dsf.evaluate import EVAL_FILE, SLICES_FILE, SLICES_HOLDOUT_FILE
@@ -57,6 +57,9 @@ def context(project: Project, run: Run) -> dict[str, object]:
     audit = schemas.read(project.data_artifacts / "audit.json", schemas.AuditReport)
     eda = schemas.read(project.data_artifacts / "eda_summary.json", schemas.EdaSummary)
     flags = schemas.read(project.data_artifacts / "leakage_flags.json", schemas.LeakageFlags)
+    approvals = gates.load(project.dir).approvals
+    manifest = run.manifest
+    test_mode = manifest.test_mode or any(a.mode == "test_mode" for a in approvals)
     metric_cols = [c for c in board.columns if c in {ev.primary, *(card.metrics.secondary or [])}]
     return {
         "card": card,
@@ -69,7 +72,9 @@ def context(project: Project, run: Run) -> dict[str, object]:
         "audit": audit,
         "eda": eda,
         "flags": flags.flags,
-        "manifest": run.manifest,
+        "manifest": manifest,
+        "approvals": approvals,
+        "test_mode": test_mode,
         "slices": _slices(run.path(SLICES_HOLDOUT_FILE)) or _slices(run.path(SLICES_FILE)),
         "slices_source": "holdout" if run.path(SLICES_HOLDOUT_FILE).exists() else "CV",
         "holdout_log": project.holdout_log(),

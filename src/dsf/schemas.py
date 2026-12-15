@@ -25,12 +25,16 @@ class Approval(Artifact):
     hashes: dict[str, str] = Field(description="hash de cada sección cubierta por el gate")
     run_id: str | None = None  # solo Gate 3
     note: str | None = None
+    mode: Literal["terminal", "test_mode"] = "terminal"  # §11.4: test_mode = DSF_TEST_MODE=1
 
 
 class Approvals(Artifact):
-    """`approvals.json`: registro append-only de aprobaciones; vale la última por gate."""
+    """`approvals.json`: registro append-only de aprobaciones; vale la última por gate.
 
-    schema_version: Literal[1] = 1
+    v2: cada aprobación registra `mode` (terminal o modo de prueba).
+    """
+
+    schema_version: Literal[1, 2] = 2
     approvals: list[Approval] = Field(default_factory=list)
 
     def latest(self, gate: int) -> Approval | None:
@@ -229,9 +233,12 @@ class StageRecord(Artifact):
 
 
 class Manifest(Artifact):
-    """`runs/<run_id>/manifest.json` (§12)."""
+    """`runs/<run_id>/manifest.json` (§12).
 
-    schema_version: Literal[1] = 1
+    v2: `test_mode` marca si un paso humano (§11.4) corrió con DSF_TEST_MODE=1.
+    """
+
+    schema_version: Literal[1, 2] = 2
     run_id: str
     created_at: datetime
     card_hash: str
@@ -242,16 +249,50 @@ class Manifest(Artifact):
     stages: list[StageRecord] = Field(default_factory=list)
     skip_gates: bool = False
     holdout_evaluations: int = 0
+    test_mode: bool = False
 
 
 class HoldoutEvent(Artifact):
     run_id: str
     at: datetime
     model: str
+    mode: Literal["terminal", "test_mode"] = "terminal"
 
 
 class HoldoutLog(Artifact):
-    """`artifacts/holdout_log.json`: cada evaluación del holdout en el proyecto."""
+    """`artifacts/holdout_log.json`: cada evaluación del holdout en el proyecto.
+
+    v2: cada evento registra `mode`.
+    """
+
+    schema_version: Literal[1, 2] = 2
+    events: list[HoldoutEvent] = Field(default_factory=list)
+
+
+# --------------------------------------------------------------------------- capa IA
+
+
+class ProfileColumn(Artifact):
+    name: str
+    dtype: str
+    null_frac: float
+    n_unique: int
+    sensitive: bool = False
+    min: float | str | None = None
+    max: float | str | None = None
+    mean: float | None = None
+
+
+class Profile(Artifact):
+    """Salida de `dsf profile --json`: lo que la IA puede saber de los datos (§11.5)."""
 
     schema_version: Literal[1] = 1
-    events: list[HoldoutEvent] = Field(default_factory=list)
+    path: str
+    n_rows: int
+    n_columns: int
+    n_series: int | None = None
+    period_start: str | None = None
+    period_end: str | None = None
+    columns: list[ProfileColumn]
+    sample_rows: list[dict[str, object]] | None = None
+    notes: list[str] = Field(default_factory=list)

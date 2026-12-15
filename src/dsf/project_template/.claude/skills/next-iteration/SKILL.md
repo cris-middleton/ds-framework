@@ -1,6 +1,6 @@
 ---
 name: next-iteration
-description: Propone la siguiente iteración de modelado de un proyecto dsf a partir del leaderboard, eval.json y el análisis de error en CV. Usar después de un `dsf run` que no cumple acceptance o cuando el usuario quiere mejorar el modelo.
+description: Propone la siguiente iteración de modelado de un proyecto dsf a partir del leaderboard, eval.json y el análisis de error en CV. Usar después de un `dsf run --json` que no cumple acceptance o cuando el usuario quiere mejorar el modelo.
 ---
 
 # /next-iteration — siguiente iteración
@@ -11,12 +11,12 @@ no se mira.
 
 ## Pasos
 
-1. Ubicar el último run: `dsf status` (línea `Run:`) y leer en `runs/<run_id>/`:
+1. Ubicar el último run con `dsf status --json` (campo `run_id`) y leer en `runs/<run_id>/`:
    - `leaderboard.csv`: modelos, métricas y valor por fold (estabilidad).
    - `eval.json`: mejor candidato, comparaciones, `accepted` y `reasons`.
    - `error_slices.csv`: WAPE y sesgo por serie, segmento de demanda, nivel de volumen y estáticas.
    - `search.json`: mejores hiperparámetros y trials por modelo.
-   - `iterations.md`: qué se probó antes (no repetir hipótesis descartadas).
+   - `iterations.md` (en la raíz): qué se probó antes (no repetir hipótesis descartadas).
 2. **Diagnóstico** (citar siempre `run_id` y métrica de donde sale cada afirmación):
    - ¿El mejor ML gana a los baselines? ¿Por cuánto y en qué folds?
    - ¿Dónde se concentra el error? (segmento intermitente, volumen bajo, alguna categoría)
@@ -32,10 +32,11 @@ no se mira.
 4. Antes de proponer una feature nueva, verificar que estará disponible al predecir.
 5. **Registrar en `iterations.md` antes de correr:** fecha, hipótesis, cambio en el card,
    `run_id` vacío. Mostrar el diff del card y pedir confirmación.
-6. Correr `dsf run`. Después, completar en `iterations.md` el `run_id` nuevo y el resultado
+6. Correr `dsf run --json`. Después, completar en `iterations.md` el `run_id` nuevo y el resultado
    (métrica primaria en CV y si cumple acceptance).
 
 ## Reglas
 
 - Nunca proponer cambios basados en resultados del holdout.
 - No ajustar modelos fuera de `dsf`.
+- No abrir archivos de `data/`, `mlruns/` ni modelos.

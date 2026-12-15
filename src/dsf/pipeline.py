@@ -130,11 +130,11 @@ def run_until(ctx: Context, target: str, force: bool = False) -> Run | None:
     return ctx._run
 
 
-def evaluate_final(ctx: Context, force: bool = False) -> Any:
+def evaluate_final(ctx: Context, force: bool = False, mode: str = "terminal") -> Any:
     run_until(ctx, "evaluate")
     run = ctx.run
     with run.stage("evaluate_final"):
-        return run_evaluate_final(ctx.project, run, ctx.adapter, ctx.plan, ctx.tracker, force)
+        return run_evaluate_final(ctx.project, run, ctx.adapter, ctx.plan, ctx.tracker, force, mode)
 
 
 def report(ctx: Context) -> list[str]:

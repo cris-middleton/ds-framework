@@ -22,7 +22,7 @@ DIRS = (
     ".claude/skills",
 )
 # nombre en el template -> nombre en el proyecto (los dotfiles no viajan bien en wheels)
-TEMPLATE_RENAMES = {"gitignore": ".gitignore", "claude": ".claude"}
+TEMPLATE_RENAMES = {"gitignore": ".gitignore"}
 
 
 def card_skeleton(project: str, answers: dict[str, Any] | None = None) -> dict[str, Any]:
