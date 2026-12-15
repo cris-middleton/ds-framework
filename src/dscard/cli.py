@@ -513,5 +513,62 @@ def report(project: ProjectDir = Path("."), json_out: JsonOut = False) -> None:
     out.done({"written": written})
 
 
+# --------------------------------------------------------------------------- catálogo (§11.9)
+
+
+@app.command()
+def tools(
+    category: Annotated[
+        str | None,
+        typer.Argument(help="Id del desafío (p. ej. web-scraping). Sin él, lista los desafíos."),
+    ] = None,
+    search: Annotated[
+        str | None, typer.Option("--search", "-s", help="Buscar por tema, p. ej. 'pdf'.")
+    ] = None,
+    json_out: JsonOut = False,
+) -> None:
+    """Mejores herramientas por desafío: catálogo curado con licencia y fecha (§11.9)."""
+    from dscard import toolbox
+
+    out = Out(json_out)
+    tb = toolbox.load()
+    stale = toolbox.is_stale(tb)
+    meta = {"reviewed": tb.reviewed.isoformat(), "stale": stale}
+    if stale:
+        out.say(
+            f"Ojo: el catálogo se revisó el {tb.reviewed} (hace más de "
+            f"{toolbox.STALE_AFTER_DAYS} días). Verifica antes de decidir.",
+            fg="yellow",
+        )
+    if category is None and search is None:
+        rows = toolbox.summary(tb)
+        for r in rows:
+            out.say(f"{r['id']:<24} {r['title']} · {r['pick']}")
+        out.say("Detalle: `dscard tools <id>` o `dscard tools --search <tema>`.")
+        out.done({**meta, "categories": rows})
+        return
+    try:
+        cats = [toolbox.get(tb, category)] if category else []
+    except toolbox.UnknownCategory as exc:
+        out.fail(EXIT_INVALID, str(exc), options=exc.options)
+    if search:
+        scope = tb.model_copy(update={"categories": cats}) if cats else tb
+        cats = toolbox.search(scope, search)
+    if not cats:
+        out.fail(EXIT_INVALID, f"Nada calza con {search!r}.", options=[c.id for c in tb.categories])
+    for c in cats:
+        out.say(f"\n{c.title} [{c.id}]", fg="cyan")
+        out.say(f"  {c.problem}")
+        for t in c.tools:
+            mark = {"pick": "★", "alternative": "·", "watch": "?", "avoid": "✗"}[t.status]
+            warn = toolbox.LICENSE_WARNINGS.get(t.license_class)
+            out.say(f"  {mark} {t.name} ({t.license}) {t.url}")
+            out.say(f"      {t.use_when}")
+            for extra in (warn, t.avoid_when):
+                if extra:
+                    out.say(f"      ojo: {extra}", fg="yellow")
+    out.done({**meta, "categories": [c.model_dump(mode="json", exclude_none=True) for c in cats]})
+
+
 if __name__ == "__main__":  # pragma: no cover
     app()

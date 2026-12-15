@@ -31,7 +31,10 @@ diga por qué la ruta es nativa, guiada o sin ML. No ajustes modelos ni calcules
 3. **Clasificar la ruta** (SPEC §4):
    - **Nativo** si `task.type` tiene adapter en esta versión (v0.1: `forecasting`).
    - **Guiado** si es otro tipo (tabular, ranking, causal, texto…): escribir en `route.md`
-     el enfoque y las herramientas recomendadas. Si se puede reformular a un tipo nativo,
+     el enfoque y las herramientas recomendadas, tomadas de
+     `dscard tools --search <tema> --json` (preferir `pick` y anotar la licencia si no es
+     `open`). Lo mismo si conseguir los datos exige algo externo (por ejemplo scraping).
+     Si se puede reformular a un tipo nativo,
      proponerlo y pedir aprobación.
    - **Sin ML** si la pregunta se responde con un análisis descriptivo o una regla simple:
      documentarlo en `route.md` y detenerse.

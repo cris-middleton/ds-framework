@@ -29,6 +29,10 @@ GitHub Copilot lo lee directo). Las skills están en `.claude/skills/`.
 - No abrir archivos de `data/`, `mlruns/` ni modelos. Usar `dscard <comando> --json` y los
   artefactos de `artifacts/` y `runs/`.
 - Registrar cada hipótesis en `iterations.md` antes y después de correrla.
+- Antes de recomendar una herramienta externa (scraping, LLM local, lectura de PDFs,
+  serving, monitoreo…), consultar `dscard tools --search <tema> --json` y preferir la
+  marcada `pick`. Si su `license_class` no es `open`, advertirlo; si el catálogo dice
+  `stale: true`, verificar con una búsqueda antes de decidir.
 - Si un cambio toca una sección cubierta por un gate aprobado, decirlo: reabre ese gate.
   Gate 1 cubre `business`, `task`, `validation`, `metrics`, `acceptance`; Gate 2 cubre `data`.
   `features`, `search` y `constraints` se cambian libremente al iterar.
