@@ -41,9 +41,10 @@ def test_approve_without_terminal_does_nothing(tmp_path: Path) -> None:
 
 
 def test_no_yes_flag() -> None:
-    res = invoke("evaluate", "--final", "--yes")
-    assert res.exit_code != 0 and "--yes" in res.output
-    assert invoke("approve", "1", "--yes").exit_code != 0
+    # click responde con error de uso (código 2) ante una opción que no existe
+    assert invoke("evaluate", "--final", "--yes").exit_code == 2
+    assert invoke("approve", "1", "--yes").exit_code == 2
+    assert invoke("approve", "1", "--help").exit_code == 0
 
 
 @pytest.mark.usefixtures("no_test_mode")
