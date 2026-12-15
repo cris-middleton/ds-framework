@@ -40,6 +40,21 @@ dscard status --json                 # etapa actual y gates pendientes
 nombre del proyecto y no corren sin terminal, así que un agente no puede aprobar gates ni
 mirar el holdout.
 
+## Herramientas por desafío
+
+`dscard tools` responde "¿qué uso para esto?" fuera del flujo del card: scraping, LLM en local,
+lectura de PDFs, serving, monitoreo, etc. Es un catálogo curado con licencia, estado y
+evidencia de cada herramienta ([docs/TOOLBOX.md](docs/TOOLBOX.md), SPEC §11.9).
+
+```bash
+dscard tools                         # desafíos y la herramienta recomendada en cada uno
+dscard tools web-scraping            # detalle de un desafío
+dscard tools --search pdf --json     # búsqueda, en JSON para agentes
+```
+
+Para actualizarlo (por ejemplo con los proyectos de un video nuevo) se usa la skill
+`update-toolbox` del repo y `python scripts/check_toolbox.py --write-docs`.
+
 Ejemplos: [`examples/m5`](examples/m5) (forecasting, de punta a punta) y
 [`examples/adult`](examples/adult) (card de clasificación; tabular llega en la v0.2).
 

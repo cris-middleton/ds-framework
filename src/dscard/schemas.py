@@ -7,11 +7,11 @@ Todo JSON que escribe o lee `dscard` pasa por acá. Cambiar un esquema sube su
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Artifact(BaseModel):
@@ -296,3 +296,70 @@ class Profile(Artifact):
     columns: list[ProfileColumn]
     sample_rows: list[dict[str, object]] | None = None
     notes: list[str] = Field(default_factory=list)
+
+
+# --------------------------------------------------------------------------- catálogo (§11.9)
+
+ToolStatus = Literal["pick", "alternative", "watch", "avoid"]
+LicenseClass = Literal["open", "open-core", "restricted", "source-available", "proprietary-free"]
+# Licencias que permiten recomendar una herramienta por defecto en un proyecto de empresa.
+PICKABLE_LICENSES: frozenset[str] = frozenset({"open", "open-core"})
+
+
+class ToolEntry(Artifact):
+    """Una herramienta dentro de un desafío del catálogo."""
+
+    name: str = Field(min_length=1)
+    status: ToolStatus
+    url: str = Field(pattern=r"^https://")
+    license: str = Field(min_length=1)
+    license_class: LicenseClass
+    pypi: str | None = Field(default=None, description="paquete de PyPI, para revisar releases")
+    in_framework: bool = False
+    use_when: str = Field(min_length=1)
+    avoid_when: str | None = None
+    evidence: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _rules(self) -> ToolEntry:
+        if self.status in ("watch", "avoid") and not self.avoid_when:
+            raise ValueError(f"{self.name}: status {self.status} exige avoid_when")
+        if self.status == "pick" and self.license_class not in PICKABLE_LICENSES:
+            raise ValueError(f"{self.name}: un pick necesita licencia open u open-core")
+        if any(not e.startswith("https://") for e in self.evidence):
+            raise ValueError(f"{self.name}: la evidencia son URLs https")
+        return self
+
+
+class ToolCategory(Artifact):
+    """Un desafío típico de un data scientist y sus herramientas."""
+
+    id: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    title: str = Field(min_length=1)
+    problem: str = Field(min_length=1)
+    note: str | None = None
+    tools: list[ToolEntry] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _one_pick(self) -> ToolCategory:
+        if not any(t.status == "pick" for t in self.tools):
+            raise ValueError(f"{self.id}: cada desafío necesita al menos un pick")
+        names = [t.name for t in self.tools]
+        if len(names) != len(set(names)):
+            raise ValueError(f"{self.id}: herramientas repetidas")
+        return self
+
+
+class Toolbox(Artifact):
+    """`toolbox.yaml` del paquete: catálogo "desafío → herramientas"."""
+
+    schema_version: Literal[1] = 1
+    reviewed: date
+    categories: list[ToolCategory] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_ids(self) -> Toolbox:
+        ids = [c.id for c in self.categories]
+        if len(ids) != len(set(ids)):
+            raise ValueError("ids de desafío repetidos")
+        return self

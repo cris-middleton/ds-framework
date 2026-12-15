@@ -1,0 +1,700 @@
+# Catálogo de herramientas por desafío (SPEC §11.9).
+#
+# Lo lee `dscard tools` a través de schemas.Toolbox. Para editarlo, sigue la skill
+# del repo `.claude/skills/update-toolbox/` y corre `scripts/check_toolbox.py`.
+#
+# status:
+#   pick         la recomendación por defecto para ese desafío
+#   alternative  mejor que el pick en el caso que dice `use_when`
+#   watch        prometedora pero nueva, inestable o con licencia por confirmar
+#   avoid        conocida pero no recomendada hoy (dice por qué)
+# license_class:
+#   open              licencia OSI para código y pesos; se puede usar en una empresa
+#   open-core         núcleo OSI, partes empresariales con otra licencia
+#   restricted        pesos o uso con límites (no comercial, umbral de ingresos); revisar antes de usarla en el trabajo
+#   source-available  código visible pero no OSI (ELv2, BUSL)
+#   proprietary-free  cerrada, gratuita
+schema_version: 1
+reviewed: 2026-12-15
+categories:
+  - id: experiment-tracking
+    title: Tracking de experimentos y registro de modelos
+    problem: Registrar corridas, parámetros, métricas y artefactos, y versionar el modelo que se entrega.
+    tools:
+      - name: MLflow
+        status: pick
+        url: https://mlflow.org
+        license: Apache-2.0
+        license_class: open
+        pypi: mlflow
+        in_framework: true
+        use_when: Por defecto. Corre local sin servidor, tiene registro de modelos y, desde la 3.x, tracing y evaluación de LLM en el mismo servidor.
+        evidence:
+          - https://pypi.org/project/mlflow/
+          - https://www.zenml.io/blog/clearml-vs-mlflow
+      - name: ClearML
+        status: alternative
+        url: https://clear.ml
+        license: Apache-2.0
+        license_class: open
+        pypi: clearml
+        use_when: Se quiere en una sola plataforma tracking, ejecución remota en workers y gestión de datos, con más infraestructura.
+        evidence:
+          - https://www.zenml.io/blog/clearml-vs-mlflow
+      - name: Weights & Biases
+        status: avoid
+        url: https://wandb.ai
+        license: propietaria (plan gratis)
+        license_class: proprietary-free
+        pypi: wandb
+        use_when: Solo si el equipo ya lo paga.
+        avoid_when: Proyectos personales o con datos de empresa sin contrato; el servidor no es abierto.
+        evidence:
+          - https://www.zenml.io/blog/mlflow-vs-weights-and-biases
+
+  - id: orchestration
+    title: Orquestación de pipelines
+    problem: Correr un pipeline de datos o de reentrenamiento con calendario, reintentos y dependencias.
+    tools:
+      - name: Prefect
+        status: pick
+        url: https://www.prefect.io
+        license: Apache-2.0
+        license_class: open
+        pypi: prefect
+        use_when: Un data scientist que quiere programar flujos en Python con poco andamiaje.
+        evidence:
+          - https://dev.to/datastackx/airflow-vs-prefect-vs-dagster-picking-the-right-orchestrator-in-2026-1ifb
+      - name: Dagster
+        status: alternative
+        url: https://dagster.io
+        license: Apache-2.0
+        license_class: open
+        pypi: dagster
+        use_when: Una plataforma de datos centrada en assets, con linaje y muchos pipelines que se cruzan.
+        evidence:
+          - https://www.zenml.io/blog/orchestration-showdown-dagster-vs-prefect-vs-airflow
+      - name: Apache Airflow
+        status: alternative
+        url: https://airflow.apache.org
+        license: Apache-2.0
+        license_class: open
+        pypi: apache-airflow
+        use_when: La empresa ya lo tiene operando; no conviene montarlo solo para un proyecto.
+        evidence:
+          - https://dev.to/datastackx/airflow-vs-prefect-vs-dagster-picking-the-right-orchestrator-in-2026-1ifb
+      - name: Kedro
+        status: alternative
+        url: https://kedro.org
+        license: Apache-2.0
+        license_class: open
+        pypi: kedro
+        use_when: Llevar a producción un modelo cerrado con una estructura de proyecto estándar (puente previsto para la v1.0, §14).
+        evidence:
+          - https://pypi.org/project/kedro/
+
+  - id: model-serving
+    title: Servir un modelo (API)
+    problem: Exponer un modelo tabular o de forecasting como servicio HTTP o batch.
+    tools:
+      - name: BentoML
+        status: pick
+        url: https://www.bentoml.com
+        license: Apache-2.0
+        license_class: open
+        pypi: bentoml
+        use_when: Empaquetar un modelo de Python con su entorno en una imagen y servirlo con batching.
+        evidence:
+          - https://www.pistack.xyz/posts/2026-04-23-bentoml-vs-seldon-core-vs-triton-vs-ray-serve-ml-model-serving-guide-2026/
+      - name: LitServe
+        status: alternative
+        url: https://lightning.ai/litserve
+        license: Apache-2.0
+        license_class: open
+        pypi: litserve
+        use_when: Una API mínima sobre FastAPI para un modelo, sin el empaquetado de BentoML.
+        evidence:
+          - https://pypi.org/project/litserve/
+      - name: MLflow Models serve
+        status: alternative
+        url: https://mlflow.org/docs/latest/ml/deployment/
+        license: Apache-2.0
+        license_class: open
+        pypi: mlflow
+        in_framework: true
+        use_when: Probar rápido el modelo final que ya quedó registrado en MLflow.
+        evidence:
+          - https://pypi.org/project/mlflow/
+
+  - id: monitoring
+    title: Monitoreo de drift y desempeño en producción
+    problem: Detectar drift de datos o caída de desempeño de un modelo ya desplegado.
+    tools:
+      - name: Evidently
+        status: pick
+        url: https://www.evidentlyai.com
+        license: Apache-2.0
+        license_class: open
+        pypi: evidently
+        use_when: Por defecto; reportes y tests de drift y calidad, la comunidad más activa.
+        evidence:
+          - https://www.pistack.xyz/posts/2026-04-29-evidently-vs-whylogs-vs-nannyml-self-hosted-model-monitoring-guide-2026/
+      - name: NannyML
+        status: watch
+        url: https://www.nannyml.com
+        license: Apache-2.0
+        license_class: open
+        pypi: nannyml
+        use_when: Estimar desempeño cuando las etiquetas llegan tarde (CBPE/DLE), que Evidently no hace.
+        avoid_when: Sin releases desde julio de 2025; confirmar mantenimiento antes de depender de ella.
+        evidence:
+          - https://pypi.org/project/nannyml/
+      - name: whylogs
+        status: avoid
+        url: https://github.com/whylabs/whylogs
+        license: Apache-2.0
+        license_class: open
+        pypi: whylogs
+        use_when: Perfiles estadísticos livianos y privados de datasets muy grandes, si ya está en uso.
+        avoid_when: Sin releases desde diciembre de 2024.
+        evidence:
+          - https://pypi.org/project/whylogs/
+
+  - id: data-validation
+    title: Validación de datos y contratos
+    problem: Asegurar tipos, rangos y reglas de un dataset antes de entrenar o predecir.
+    tools:
+      - name: pandera
+        status: pick
+        url: https://pandera.readthedocs.io
+        license: MIT
+        license_class: open
+        pypi: pandera
+        in_framework: true
+        use_when: Esquemas en Python para pandas o polars dentro del código.
+        evidence:
+          - https://pypi.org/project/pandera/
+      - name: Great Expectations
+        status: alternative
+        url: https://greatexpectations.io
+        license: Apache-2.0
+        license_class: open
+        pypi: great-expectations
+        use_when: Un equipo de datos que quiere suites compartidas y documentación de datos generada.
+        evidence:
+          - https://pypi.org/project/great-expectations/
+
+  - id: local-data
+    title: Procesar datos grandes en un laptop
+    problem: Datasets que no caben cómodos en pandas o consultas SQL sobre archivos Parquet y CSV.
+    tools:
+      - name: Polars
+        status: pick
+        url: https://pola.rs
+        license: MIT
+        license_class: open
+        pypi: polars
+        use_when: Transformaciones de dataframes rápidas y con ejecución lazy.
+        evidence:
+          - https://pypi.org/project/polars/
+      - name: DuckDB
+        status: pick
+        url: https://duckdb.org
+        license: MIT
+        license_class: open
+        pypi: duckdb
+        use_when: SQL directo sobre Parquet o CSV, sin servidor.
+        evidence:
+          - https://pypi.org/project/duckdb/
+
+  - id: forecasting
+    title: Forecasting con modelos estadísticos y ML
+    problem: Pronosticar muchas series con baselines, modelos estadísticos y gradient boosting.
+    tools:
+      - name: Nixtla statsforecast + mlforecast
+        status: pick
+        url: https://nixtlaverse.nixtla.io
+        license: Apache-2.0
+        license_class: open
+        pypi: mlforecast
+        in_framework: true
+        use_when: Miles de series, baselines rápidos e intermitencia; es lo que usa el framework.
+        evidence:
+          - https://pypi.org/project/mlforecast/
+          - https://pypi.org/project/statsforecast/
+      - name: skforecast
+        status: alternative
+        url: https://skforecast.org
+        license: BSD-3-Clause
+        license_class: open
+        pypi: skforecast
+        use_when: Pocas series con API tipo scikit-learn y buena documentación en español.
+        evidence:
+          - https://pypi.org/project/skforecast/
+      - name: Darts
+        status: alternative
+        url: https://unit8co.github.io/darts/
+        license: Apache-2.0
+        license_class: open
+        pypi: darts
+        use_when: Comparar familias muy distintas (estadísticos, deep learning) con una sola API.
+        evidence:
+          - https://pypi.org/project/darts/
+
+  - id: forecasting-foundation
+    title: Forecasting zero-shot con modelos fundacionales
+    problem: Pronosticar sin entrenar (cold start, pocas observaciones) o tener un retador fuerte rápido.
+    tools:
+      - name: Chronos-2
+        status: pick
+        url: https://github.com/amazon-science/chronos-forecasting
+        license: Apache-2.0
+        license_class: open
+        pypi: chronos-forecasting
+        use_when: Zero-shot con covariables pasadas y futuras y series multivariadas; lidera fev-bench frente a TimesFM-2.5 y TiRex según su paper.
+        evidence:
+          - https://arxiv.org/pdf/2610.41956
+          - https://pypi.org/project/chronos-forecasting/
+      - name: TimesFM
+        status: alternative
+        url: https://github.com/google-research/timesfm
+        license: Apache-2.0
+        license_class: open
+        pypi: timesfm
+        use_when: Segunda opinión zero-shot univariada con contexto largo.
+        evidence:
+          - https://pypi.org/project/timesfm/
+      - name: TiRex
+        status: watch
+        url: https://huggingface.co/NX-AI/TiRex-2-fevbench
+        license: "por confirmar: el paquete tirex-ts declara NXAI Community License; los pesos TiRex-2 en Hugging Face dicen Apache-2.0"
+        license_class: restricted
+        pypi: tirex-ts
+        use_when: Benchmarks de investigación; muy competitivo en GIFT-Eval y fev-bench.
+        avoid_when: Uso en la empresa hasta confirmar la licencia del paquete.
+        evidence:
+          - https://pypi.org/project/tirex-ts/
+          - https://huggingface.co/NX-AI/TiRex-2-fevbench
+
+  - id: tabular
+    title: ML tabular (regresión y clasificación)
+    problem: Ganarle a un baseline en datos tabulares con buen costo de cómputo.
+    tools:
+      - name: LightGBM / XGBoost / CatBoost
+        status: pick
+        url: https://lightgbm.readthedocs.io
+        license: MIT / Apache-2.0 / Apache-2.0
+        license_class: open
+        pypi: lightgbm
+        in_framework: true
+        use_when: Por defecto en tabular mediano y grande.
+        evidence:
+          - https://pypi.org/project/lightgbm/
+      - name: AutoGluon
+        status: pick
+        url: https://auto.gluon.ai
+        license: Apache-2.0
+        license_class: open
+        pypi: autogluon
+        in_framework: true
+        use_when: Retador AutoML con los mismos splits (§3).
+        evidence:
+          - https://arxiv.org/abs/2504.01222
+      - name: FLAML
+        status: alternative
+        url: https://microsoft.github.io/FLAML/
+        license: MIT
+        license_class: open
+        pypi: flaml
+        use_when: Un retador AutoML liviano cuando AutoGluon no cabe en el presupuesto.
+        evidence:
+          - https://pypi.org/project/flaml/
+      - name: TabPFN-2.5
+        status: watch
+        url: https://huggingface.co/Prior-Labs/tabpfn_2_5
+        license: "código Apache-2.0; pesos tabpfn-2.5-license-v1.1 (no comercial)"
+        license_class: restricted
+        pypi: tabpfn
+        use_when: Datasets chicos (hasta ~50 mil filas y 2 mil columnas) en investigación o evaluación interna; muy fuerte sin tuning.
+        avoid_when: Decisiones o productos comerciales sin la licencia enterprise de Prior Labs.
+        evidence:
+          - https://huggingface.co/Prior-Labs/tabpfn_2_5
+          - https://arxiv.org/abs/2511.08667
+
+  - id: hpo
+    title: Búsqueda de hiperparámetros
+    problem: Ajustar hiperparámetros con un presupuesto fijo y estudios reanudables.
+    tools:
+      - name: Optuna
+        status: pick
+        url: https://optuna.org
+        license: MIT
+        license_class: open
+        pypi: optuna
+        in_framework: true
+        use_when: Por defecto; es el motor de búsqueda del framework.
+        evidence:
+          - https://pypi.org/project/optuna/
+
+  - id: explainability
+    title: Explicabilidad
+    problem: Explicar qué variables mueven las predicciones de un modelo.
+    tools:
+      - name: SHAP
+        status: pick
+        url: https://shap.readthedocs.io
+        license: MIT
+        license_class: open
+        pypi: shap
+        use_when: Importancias globales y locales en modelos de árboles (TreeExplainer es exacto y rápido).
+        evidence:
+          - https://pypi.org/project/shap/
+
+  - id: causal-inference
+    title: Inferencia causal y uplift
+    problem: Medir el efecto de una acción (precio, campaña) en vez de solo predecir.
+    tools:
+      - name: DoWhy + EconML (PyWhy)
+        status: pick
+        url: https://www.pywhy.org
+        license: MIT
+        license_class: open
+        pypi: econml
+        use_when: Modelar supuestos causales explícitos y estimar efectos heterogéneos.
+        evidence:
+          - https://pypi.org/project/econml/
+          - https://pypi.org/project/dowhy/
+      - name: CausalML
+        status: alternative
+        url: https://github.com/uber/causalml
+        license: Apache-2.0
+        license_class: open
+        pypi: causalml
+        use_when: Modelos de uplift para segmentar a quién aplicar una campaña.
+        evidence:
+          - https://pypi.org/project/causalml/
+
+  - id: local-llm
+    title: Correr un LLM en local
+    problem: Usar un modelo de lenguaje sin enviar datos a una API externa.
+    note: El catálogo mapea runtimes, no modelos; los pesos cambian cada mes. Elegir el modelo según la RAM o VRAM disponible y revisar su licencia.
+    tools:
+      - name: Ollama
+        status: pick
+        url: https://ollama.com
+        license: MIT
+        license_class: open
+        pypi: ollama
+        use_when: Desarrollo; un comando para instalar y una API compatible con OpenAI en localhost.
+        evidence:
+          - https://dev.to/starmorph/local-llm-inference-in-2026-the-complete-guide-to-tools-hardware-open-weight-models-2iho
+      - name: llama.cpp
+        status: alternative
+        url: https://github.com/ggml-org/llama.cpp
+        license: MIT
+        license_class: open
+        pypi: llama-cpp-python
+        use_when: Solo CPU o control fino de cuantización; el mejor rendimiento en CPU.
+        evidence:
+          - https://dev.to/starmorph/local-llm-inference-in-2026-the-complete-guide-to-tools-hardware-open-weight-models-2iho
+      - name: LM Studio
+        status: alternative
+        url: https://lmstudio.ai
+        license: propietaria, gratis también en el trabajo desde julio de 2025
+        license_class: proprietary-free
+        use_when: Interfaz gráfica para probar modelos sin terminal; usa MLX en Mac.
+        evidence:
+          - https://www.lmstudio.ai/blog/free-for-work
+      - name: vLLM
+        status: alternative
+        url: https://docs.vllm.ai
+        license: Apache-2.0
+        license_class: open
+        pypi: vllm
+        use_when: Servir un modelo a varios usuarios con GPU; es excesivo para un solo usuario.
+        evidence:
+          - https://www.sitepoint.com/local-llm-deployment-ollama-vs-vllm-vs-lm-studio-compared/
+      - name: colibrì
+        status: watch
+        url: https://github.com/JustVugg/colibri
+        license: Apache-2.0 (cada modelo con su licencia)
+        license_class: open
+        use_when: Correr un MoE gigante (p. ej. GLM-5.2, 744B) sin GPU, transmitiendo expertos desde un SSD; se cambia velocidad por capacidad.
+        avoid_when: Trabajo interactivo; en un laptop de 25 GB va a 0.05-0.1 tokens/s en frío y el modelo ocupa ~372 GB de disco. Se describe como plataforma de investigación.
+        evidence:
+          - https://raw.githubusercontent.com/JustVugg/colibri/main/README.md
+          - https://ai-tldr.dev/tools/colibri/
+
+  - id: llm-observability
+    title: Tracing y evaluación de aplicaciones con LLM
+    problem: Ver qué hace una app o agente con LLM, medir su calidad y detectar regresiones.
+    tools:
+      - name: MLflow Tracing y GenAI eval
+        status: pick
+        url: https://mlflow.org/docs/latest/genai/
+        license: Apache-2.0
+        license_class: open
+        pypi: mlflow
+        in_framework: true
+        use_when: Ya se usa MLflow; tracing con OpenTelemetry y evaluación en el mismo servidor.
+        evidence:
+          - https://mlflow.org/articles/best-open-source-llm-tracing-tools-2026/
+      - name: Langfuse
+        status: alternative
+        url: https://langfuse.com
+        license: MIT (núcleo); directorios ee/ con otra licencia
+        license_class: open-core
+        pypi: langfuse
+        use_when: Gestión de prompts y trazas para un equipo; parte de ClickHouse desde enero de 2026.
+        avoid_when: Se quiere algo liviano de autohospedar (necesita Postgres, ClickHouse, Redis y MinIO).
+        evidence:
+          - https://mlflow.org/articles/best-open-source-llm-tracing-tools-2026/
+      - name: Arize Phoenix
+        status: alternative
+        url: https://phoenix.arize.com
+        license: Elastic-2.0
+        license_class: source-available
+        pypi: arize-phoenix
+        use_when: Un solo proceso local para trazas y evals con OpenInference.
+        evidence:
+          - https://pypi.org/project/arize-phoenix/
+      - name: promptfoo
+        status: alternative
+        url: https://www.promptfoo.dev
+        license: MIT
+        license_class: open
+        use_when: Tests de regresión de prompts en CI y red teaming.
+        evidence:
+          - https://www.promptfoo.dev
+
+  - id: llm-apps
+    title: Extracción estructurada y agentes con LLM
+    problem: Sacar datos estructurados de texto o armar un agente que usa herramientas.
+    tools:
+      - name: PydanticAI
+        status: pick
+        url: https://ai.pydantic.dev
+        license: MIT
+        license_class: open
+        pypi: pydantic-ai
+        use_when: Agentes y salidas tipadas con pydantic, agnóstico del proveedor (incluye Ollama).
+        evidence:
+          - https://pypi.org/project/pydantic-ai/
+      - name: Instructor
+        status: alternative
+        url: https://python.useinstructor.com
+        license: MIT
+        license_class: open
+        pypi: instructor
+        use_when: Solo extracción estructurada, sin agentes.
+        evidence:
+          - https://pypi.org/project/instructor/
+      - name: DSPy
+        status: alternative
+        url: https://dspy.ai
+        license: MIT
+        license_class: open
+        pypi: dspy
+        use_when: Optimizar prompts contra una métrica en vez de escribirlos a mano.
+        evidence:
+          - https://pypi.org/project/dspy/
+      - name: LangGraph
+        status: alternative
+        url: https://langchain-ai.github.io/langgraph/
+        license: MIT
+        license_class: open
+        pypi: langgraph
+        use_when: Agentes con estado, ciclos y pasos humanos complejos.
+        evidence:
+          - https://pypi.org/project/langgraph/
+
+  - id: document-parsing
+    title: Convertir PDFs y documentos a texto o Markdown
+    problem: Sacar texto, tablas y estructura de PDFs para análisis o RAG.
+    tools:
+      - name: Docling
+        status: pick
+        url: https://github.com/docling-project/docling
+        license: MIT
+        license_class: open
+        pypi: docling
+        use_when: Por defecto en la empresa; licencia limpia y corre en CPU. Menos preciso en layouts difíciles.
+        evidence:
+          - https://www.marktechpost.com/2026/07/24/datalab-marker-v2-vs-mineru-docling-and-liteparse-benchmark-breakdown/
+      - name: Marker 2
+        status: alternative
+        url: https://github.com/datalab-to/marker
+        license: "código Apache-2.0; pesos OpenRAIL-M modificada (gratis bajo US$5M de ingresos o financiamiento)"
+        license_class: restricted
+        pypi: marker-pdf
+        use_when: Máxima precisión (76% en olmOCR-bench según Datalab) con GPU.
+        avoid_when: Empresas sobre el umbral de ingresos sin licencia comercial.
+        evidence:
+          - https://www.marktechpost.com/2026/07/24/datalab-marker-v2-vs-mineru-docling-and-liteparse-benchmark-breakdown/
+      - name: MinerU
+        status: alternative
+        url: https://github.com/opendatalab/MinerU
+        license: MinerU Open Source License (Apache-2.0 con condiciones)
+        license_class: restricted
+        pypi: mineru
+        use_when: Documentos científicos o con fórmulas; buena precisión.
+        avoid_when: Servicios en línea que no quieran declarar su uso o empresas sobre los umbrales.
+        evidence:
+          - https://www.marktechpost.com/2026/07/24/datalab-marker-v2-vs-mineru-docling-and-liteparse-benchmark-breakdown/
+
+  - id: vector-search
+    title: Búsqueda vectorial para RAG
+    problem: Guardar embeddings y buscar por similitud.
+    tools:
+      - name: LanceDB
+        status: pick
+        url: https://lancedb.com
+        license: Apache-2.0
+        license_class: open
+        pypi: lancedb
+        use_when: Embebida, sin servidor, sobre archivos locales; ideal para un proyecto.
+        evidence:
+          - https://pypi.org/project/lancedb/
+      - name: Qdrant
+        status: alternative
+        url: https://qdrant.tech
+        license: Apache-2.0
+        license_class: open
+        pypi: qdrant-client
+        use_when: Un servicio compartido con filtros y escala.
+        evidence:
+          - https://pypi.org/project/qdrant-client/
+
+  - id: web-scraping
+    title: Web scraping y crawling
+    problem: Obtener datos de sitios web. Respetar términos de uso, robots.txt y datos personales.
+    tools:
+      - name: Scrapy
+        status: pick
+        url: https://scrapy.org
+        license: BSD-3-Clause
+        license_class: open
+        pypi: scrapy
+        use_when: Crawls grandes y estructurados de sitios estáticos, con colas, reintentos y pipelines.
+        evidence:
+          - https://geekflare.com/open-source/web-scraping-tools/
+      - name: Crawl4AI
+        status: pick
+        url: https://github.com/unclecode/crawl4ai
+        license: Apache-2.0
+        license_class: open
+        pypi: crawl4ai
+        use_when: Páginas a Markdown listo para LLM o RAG, autohospedado, con extracción por LLM local opcional.
+        evidence:
+          - https://dev.to/sharonbull_ca141b00035fd6/crawl4ai-vs-firecrawl-a-practical-decision-guide-for-ai-crawling-in-2026-be8
+      - name: Playwright
+        status: alternative
+        url: https://playwright.dev/python/
+        license: Apache-2.0
+        license_class: open
+        pypi: playwright
+        use_when: Sitios con JavaScript, login o interacción paso a paso.
+        evidence:
+          - https://pypi.org/project/playwright/
+      - name: Scrapling
+        status: alternative
+        url: https://github.com/D4Vinci/Scrapling
+        license: BSD-3-Clause
+        license_class: open
+        pypi: scrapling
+        use_when: Selectores que se adaptan cuando cambia el HTML; muy activo.
+        evidence:
+          - https://pypi.org/project/scrapling/
+      - name: Firecrawl
+        status: alternative
+        url: https://firecrawl.dev
+        license: AGPL-3.0 (autohospedado) o SaaS
+        license_class: open-core
+        use_when: API administrada sin mantener navegadores ni proxies.
+        avoid_when: Autohospedarlo dentro de un producto (AGPL) o enviar datos sensibles a la nube.
+        evidence:
+          - https://geekflare.com/open-source/firecrawl/
+      - name: Obscura
+        status: watch
+        url: https://github.com/h4ckf0r0day/obscura
+        license: Apache-2.0
+        license_class: open
+        use_when: Navegador headless liviano en Rust compatible con CDP (se conecta Playwright o Puppeteer), mucho más rápido que Chrome según el autor.
+        avoid_when: "Producción por ahora; tiene alrededor de dos meses, un solo mantenedor, y difiere de Chromium en CSS y APIs. Su modo stealth evade detección: usarlo solo donde el sitio lo permite."
+        evidence:
+          - https://raw.githubusercontent.com/h4ckf0r0day/obscura/main/README.md
+          - https://www.sourcepulse.org/projects/29759369
+      - name: browser-use
+        status: alternative
+        url: https://github.com/browser-use/browser-use
+        license: MIT
+        license_class: open
+        pypi: browser-use
+        use_when: Un agente LLM que navega y completa tareas cuando no hay selectores estables.
+        evidence:
+          - https://pypi.org/project/browser-use/
+
+  - id: speech-to-text
+    title: Transcribir audio
+    problem: Pasar llamadas, entrevistas o reuniones a texto para analizarlas.
+    tools:
+      - name: faster-whisper
+        status: pick
+        url: https://github.com/SYSTRAN/faster-whisper
+        license: MIT
+        license_class: open
+        pypi: faster-whisper
+        use_when: Transcripción local en CPU o GPU con Whisper large-v3 (MIT, 99 idiomas, buen español); el ecosistema más maduro.
+        avoid_when: Sin releases desde octubre de 2025; si se estanca, pasar a whisper.cpp.
+        evidence:
+          - https://www.marktechpost.com/2026/07/23/best-open-speech-recognition-asr-models-in-2026-wer-languages-latency-and-license-compared/
+          - https://pypi.org/project/faster-whisper/
+      - name: whisper.cpp
+        status: alternative
+        url: https://github.com/ggml-org/whisper.cpp
+        license: MIT
+        license_class: open
+        use_when: Solo CPU, Apple Silicon o un binario sin Python.
+        evidence:
+          - https://dev.to/jovan_chan_9500711396d4e6/faster-whisper-vs-whispercpp-vs-whisperx-2026-o29
+      - name: Qwen3-ASR
+        status: watch
+        url: https://huggingface.co/Qwen
+        license: Apache-2.0
+        license_class: open
+        use_when: Mejor WER que Whisper en el Open ASR Leaderboard con 52 idiomas.
+        avoid_when: Su runtime es propio y menos maduro que el de Whisper; medir en audio propio antes de cambiar.
+        evidence:
+          - https://www.marktechpost.com/2026/07/23/best-open-speech-recognition-asr-models-in-2026-wer-languages-latency-and-license-compared/
+
+  - id: apps-notebooks
+    title: Apps, demos y notebooks
+    problem: Mostrar un resultado a negocio o explorar de forma reproducible.
+    tools:
+      - name: Streamlit
+        status: pick
+        url: https://streamlit.io
+        license: Apache-2.0
+        license_class: open
+        pypi: streamlit
+        use_when: Una app interna de datos en Python puro.
+        evidence:
+          - https://pypi.org/project/streamlit/
+      - name: Gradio
+        status: alternative
+        url: https://www.gradio.app
+        license: Apache-2.0
+        license_class: open
+        pypi: gradio
+        use_when: Demo de un modelo (entrada → salida), sobre todo con LLM, audio o imágenes.
+        evidence:
+          - https://pypi.org/project/gradio/
+      - name: marimo
+        status: alternative
+        url: https://marimo.io
+        license: Apache-2.0
+        license_class: open
+        pypi: marimo
+        use_when: Notebooks reactivos guardados como .py (diff limpio en git) que también se publican como app.
+        evidence:
+          - https://pypi.org/project/marimo/

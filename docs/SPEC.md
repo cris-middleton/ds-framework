@@ -440,6 +440,17 @@ En Copilot el uso se cobra por tokens con créditos mensuales, así que la capa 
 - No abrir archivos de `data/`, `mlruns/` ni modelos. Usar `dscard <comando> --json` y los artefactos.
 - Registrar cada hipótesis en `iterations.md` antes y después de correrla.
 
+### 11.9 Catálogo de herramientas por desafío
+
+Un data scientist que construye soluciones enfrenta desafíos que quedan fuera del flujo del card: hacer scraping, correr un LLM en local, leer PDFs, servir o monitorear un modelo. `dscard` incluye un catálogo curado que dice, para cada desafío, cuál es la mejor herramienta hoy y en qué caso conviene otra. Es conocimiento, no código: `dscard` no instala ni integra esas herramientas.
+
+- **Dónde vive:** `src/dscard/toolbox.yaml`, validado por `schemas.Toolbox` (versionado como todo artefacto). La vista legible es `docs/TOOLBOX.md`, generada desde el YAML; un test verifica que estén sincronizados.
+- **Qué guarda por herramienta:** estado (`pick`, `alternative`, `watch`, `avoid`), cuándo usarla y cuándo no, licencia del código y de los pesos con su clase (`open`, `open-core`, `restricted`, `source-available`, `proprietary-free`), paquete de PyPI si existe, si ya la usa el framework y al menos un link de evidencia. El catálogo tiene una fecha de revisión.
+- **Reglas que impone el esquema:** cada desafío tiene al menos un `pick`; un `pick` tiene licencia `open` u `open-core`, porque el framework se usa con datos de empresa; `watch` y `avoid` dicen por qué en `avoid_when`.
+- **Consulta:** `dscard tools` lista los desafíos con su recomendación; `dscard tools <id>` y `dscard tools --search <tema>` dan el detalle; todos aceptan `--json`. Si la revisión tiene más de 180 días, la salida lo advierte (`stale: true`).
+- **Uso desde la capa IA:** el `AGENTS.md` del proyecto pide consultar `dscard tools --search <tema> --json` antes de recomendar una herramienta externa y advertir la licencia cuando no es `open`. `/frame-problem` lo usa cuando el problema necesita algo fuera de `dscard` (por ejemplo, conseguir los datos con scraping).
+- **Mantención:** la skill `update-toolbox` del repo del framework (en `.claude/skills/` de la raíz, no en `project_template/`) toma candidatos (links pegados, por ejemplo de las descripciones de videos del canal AI Search, releases o benchmarks), los filtra, los verifica con búsqueda web y propone el cambio. Una herramienta nueva entra como `watch` salvo evidencia comparativa independiente. `scripts/check_toolbox.py` valida el YAML, regenera la vista y marca los paquetes sin releases en el último año.
+
 ---
 
 ## 12. Artefactos, proyecto y reproducibilidad
@@ -489,7 +500,7 @@ ds-framework/
 ├── CLAUDE.md                 # una línea: @AGENTS.md
 ├── docs/SPEC.md              # este documento
 ├── src/dscard/
-│   ├── cli.py                # typer: init | validate | approve | status | profile | run | audit | eda | features | baseline | search | ensemble | evaluate | report (todos con --json)
+│   ├── cli.py                # typer: init | validate | approve | status | profile | run | audit | eda | features | baseline | search | ensemble | evaluate | report | tools (todos con --json)
 │   ├── gates.py              # approvals.json y hashes por sección
 │   ├── card.py               # esquema pydantic + reglas de validación §7
 │   ├── audit.py              # controles §10 + esquema pandera
@@ -501,6 +512,7 @@ ds-framework/
 │   ├── tracking.py           # MLflow + manifest
 │   ├── report.py             # model card y leaderboard (Jinja2)
 │   ├── metrics.py            # catálogo §8
+│   ├── toolbox.py + toolbox.yaml  # catálogo de herramientas por desafío (§11.9)
 │   ├── schemas.py            # modelos pydantic de cada artefacto JSON, versionados
 │   ├── adapters/{base,forecasting,tabular,unsupervised}.py
 │   ├── interactive.py        # confirmación en terminal para approve y evaluate --final (§11.4)
@@ -647,6 +659,7 @@ Estado y evidencia de cada criterio: [docs/VALIDATION.md](VALIDATION.md).
 | 2026-12-15 | Salida `--json`: un único objeto por comando con `ok`; errores con `error` y el detalle (`issues`, `findings`, `gate`, `human_required`). Códigos de salida: 1 inválido, 2 paso humano, 3 gate pendiente | §11.3 regla 5; los códigos distinguen qué tiene que hacer el agente |
 | 2026-12-15 | `dscard.toml` se valida con un esquema estricto (`[ai]` con `allow_row_sample` y `sensitive_cols`); `profile --sample` entrega filas solo si se pide y el toml lo permite, sin columnas sensibles. Si el target es sensible, `eda_summary.json` solo guarda su fracción de nulos | §11.5; un error de tipeo en el toml no debe abrir los datos en silencio |
 | 2026-12-15 | `tests/test_skills.py` valida cada SKILL.md (frontmatter, nombre, largo, `--json`, sin herramientas de un agente ni lecturas de datos, pasos humanos pedidos a la persona) y tiene un caso que falla por regla | §11.3 y §16 |
+| 2026-12-15 | Catálogo curado de herramientas por desafío (`toolbox.yaml`, `dscard tools`, §11.9) | Cris quiere tener mapeada la mejor solución para cada desafío de un DS; vive como datos versionados con licencia y evidencia, y un `pick` exige licencia abierta porque el framework se usa con datos de empresa |
 
 ---
 
