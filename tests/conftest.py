@@ -11,9 +11,9 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
 @pytest.fixture(autouse=True)
-def _dsf_test_mode(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Los tests corren sin terminal: DSF_TEST_MODE=1 (SPEC §11.4). Los tests de TTY lo quitan."""
-    monkeypatch.setenv("DSF_TEST_MODE", "1")
+def _test_mode_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Los tests corren sin terminal: DSCARD_TEST_MODE=1 (§11.4). Los de TTY lo quitan."""
+    monkeypatch.setenv("DSCARD_TEST_MODE", "1")
 
 
 def load_example(name: str) -> dict[str, Any]:
@@ -40,8 +40,8 @@ def make_project(
     directory: Path, df: Any = None, card: dict[str, Any] | None = None, gates: bool = False
 ) -> Path:
     """Proyecto sintético listo para correr (opcionalmente con los gates 1 y 2 aprobados)."""
-    from dsf import gates as g
-    from dsf.card import load_card
+    from dscard import gates as g
+    from dscard.card import load_card
     from tests.synthetic import forecasting_card, forecasting_frame
 
     card = card or forecasting_card()

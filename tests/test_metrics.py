@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from dsf import metrics
+from dscard import metrics
 
 
 def test_every_catalog_code_is_defined() -> None:

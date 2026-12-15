@@ -7,7 +7,7 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from dsf.cli import app
+from dscard.cli import app
 from tests.conftest import load_example, write_card
 
 runner = CliRunner()
@@ -29,7 +29,7 @@ def test_init_no_input_creates_structure(tmp_path: Path) -> None:
         "decision.md",
         "AGENTS.md",
         "CLAUDE.md",
-        "dsf.toml",
+        "dscard.toml",
         ".gitignore",
         ".claude/skills/frame-problem/SKILL.md",
         ".claude/skills/review-eda/SKILL.md",
@@ -77,7 +77,7 @@ def test_init_interactive(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("kind", ["classification", "clustering", "anomaly"])
 def test_init_other_types_skeleton(tmp_path: Path, kind: str) -> None:
-    from dsf.project import card_skeleton
+    from dscard.project import card_skeleton
 
     sk = card_skeleton("x", {"type": kind})
     assert sk["task"]["type"] == kind

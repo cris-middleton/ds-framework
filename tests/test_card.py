@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from dsf.card import (
+from dscard.card import (
     CardError,
     DataInfo,
     check_data,

@@ -1,6 +1,6 @@
 # FRICTION.md — piloto real (sesión 8)
 
-Bitácora del primer problema real corrido con `dsf` de punta a punta, en un repo privado
+Bitácora del primer problema real corrido con `dscard` de punta a punta, en un repo privado
 aparte. Anotar cada paso que hubo que resolver a mano: eso arma el backlog de la v0.2.
 No copiar datos, nombres ni reglas de la empresa: describir la fricción en términos genéricos.
 

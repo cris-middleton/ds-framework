@@ -8,14 +8,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from dsf import schemas
-from dsf.adapters.base import Split, SplitPlan
-from dsf.audit import run_audit
-from dsf.eda import run_eda
-from dsf.errors import StageBlocked
-from dsf.features import group_findings, run_features, temporal_findings
-from dsf.pipeline import Context
-from dsf.runtime import Project
+from dscard import schemas
+from dscard.adapters.base import Split, SplitPlan
+from dscard.audit import run_audit
+from dscard.eda import run_eda
+from dscard.errors import StageBlocked
+from dscard.features import group_findings, run_features, temporal_findings
+from dscard.pipeline import Context
+from dscard.runtime import Project
 from tests.conftest import make_project
 from tests.synthetic import forecasting_card, forecasting_frame
 

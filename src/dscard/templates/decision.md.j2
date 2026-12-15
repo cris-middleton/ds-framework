@@ -1,0 +1,41 @@
+# Decisión · {{ card.project }}
+
+_Borrador generado por `dscard report` con los datos del run `{{ ev.run_id }}`. Completar con `/decision-memo`._
+
+## Decisión
+
+{% if ev.holdout and ev.accepted %}
+Propuesta: **adoptar** {{ ev.best }}.
+{% elif ev.holdout %}
+Propuesta: **no adoptar** o **iterar**: el candidato no cumplió los criterios de aceptación.
+{% else %}
+Propuesta: **iterar**: el holdout aún no se evalúa.
+{% endif %}
+
+## Impacto esperado
+
+{{ card.business.decision }}. Criterio de éxito: {{ card.business.success_criteria or "(no definido en el card)" }}.
+
+## Comparación con la solución actual
+
+{% for c in ev.comparisons %}
+- {{ c.reference }}: {{ ev.primary }} {{ c.reference_value | fmt }} → {{ c.candidate_value | fmt }} ({{ c.relative_improvement | pct }}).
+{% endfor %}
+{% if ev.holdout %}
+- En holdout: {% for name, ms in ev.holdout.items() %}{{ name }} {{ ms.get(ev.primary) | fmt }}{% if not loop.last %}, {% endif %}{% endfor %}.
+{% endif %}
+
+## Supuestos y riesgos
+
+- {{ card.business.cost_of_error }}
+{% for r in ev.reasons %}
+- {{ r }}
+{% endfor %}
+
+## Evaluaciones del holdout
+
+{{ ev.holdout_evaluations }}.
+
+## Próximos pasos
+
+- 

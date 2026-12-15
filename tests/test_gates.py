@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from dsf import gates
-from dsf.card import parse_card
+from dscard import gates
+from dscard.card import parse_card
 from tests.conftest import load_example
 
 

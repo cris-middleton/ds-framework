@@ -1,4 +1,4 @@
-"""Sesiones 4 a 6: motor, evaluación, reportes y `dsf run` sobre datos sintéticos."""
+"""Sesiones 4 a 6: motor, evaluación, reportes y `dscard run` sobre datos sintéticos."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
-from dsf import schemas
-from dsf.cli import app
-from dsf.pipeline import Context, run_until
-from dsf.runtime import Project
-from dsf.search import STUDY_FILE
+from dscard import schemas
+from dscard.cli import app
+from dscard.pipeline import Context, run_until
+from dscard.runtime import Project
+from dscard.search import STUDY_FILE
 from tests.conftest import make_project
 from tests.synthetic import forecasting_card
 
@@ -75,7 +75,7 @@ def test_full_flow(tmp_path: Path) -> None:
     stages = [s.name for s in run.manifest.stages]
     assert stages == ["features", "baseline", "search", "ensemble", "evaluate"]
 
-    # un segundo `dsf run` no rehace nada
+    # un segundo `dscard run` no rehace nada
     res = cli(tmp_path, "run")
     assert res.output.count("al día") == 5
 
@@ -103,7 +103,7 @@ def test_full_flow(tmp_path: Path) -> None:
     # el modelo final registrado se puede cargar y predice
     import mlflow
 
-    from dsf.tracking import tracking_uri
+    from dscard.tracking import tracking_uri
 
     mlflow.set_tracking_uri(tracking_uri(project))
     model = mlflow.pyfunc.load_model(ev.final_model_uri)
@@ -251,8 +251,8 @@ def test_status_shows_stages(tmp_path: Path) -> None:
 
 
 def test_final_model_predicts(tmp_path: Path) -> None:
-    from dsf.adapters.base import ModelSpec
-    from dsf.tracking import FinalForecastModel
+    from dscard.adapters.base import ModelSpec
+    from dscard.tracking import FinalForecastModel
 
     make_project(tmp_path, gates=True)
     ctx = Context(Project(tmp_path), log=lambda _: None, track=False)
@@ -277,7 +277,7 @@ def test_final_model_predicts(tmp_path: Path) -> None:
 def test_git_commit_in_manifest(tmp_path: Path) -> None:
     import subprocess
 
-    from dsf.runtime import git_commit
+    from dscard.runtime import git_commit
 
     assert git_commit(tmp_path) is None
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)

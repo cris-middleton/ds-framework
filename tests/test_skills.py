@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-TEMPLATE = Path(__file__).parents[1] / "src" / "dsf" / "project_template"
+TEMPLATE = Path(__file__).parents[1] / "src" / "dscard" / "project_template"
 SKILLS_DIR = TEMPLATE / ".claude" / "skills"
 EXPECTED = {"frame-problem", "review-eda", "next-iteration", "decision-memo"}
 SKILL_FILES = sorted(SKILLS_DIR.glob("*/SKILL.md"))
@@ -24,7 +24,7 @@ FORBIDDEN = (
     "read_parquet",
     "read_csv",
 )
-HUMAN_STEPS = ("dsf approve", "dsf evaluate --final")
+HUMAN_STEPS = ("dscard approve", "dscard evaluate --final")
 
 
 def check_skill(text: str, folder: str) -> list[str]:
@@ -48,7 +48,7 @@ def check_skill(text: str, folder: str) -> list[str]:
     problems += [f"usa {word!r}" for word in FORBIDDEN if word in body]
     if re.search(r"(?<![\w`])@[\w./-]+\.(md|ya?ml|json|csv)", body):
         problems.append("menciona archivos con @ en vez de rutas relativas")
-    for cmd in re.findall(r"`(dsf [^`]+)`", body):
+    for cmd in re.findall(r"`(dscard [^`]+)`", body):
         if not cmd.startswith(HUMAN_STEPS) and "--json" not in cmd:
             problems.append(f"comando sin --json: {cmd}")
     for line in body.splitlines():
@@ -71,8 +71,8 @@ def test_skill_cumple_11_3(path: Path) -> None:
 
 
 GOOD = (
-    "---\nname: demo\ndescription: Hace algo útil en un proyecto dsf. Usar al empezar.\n---\n"
-    "Correr `dsf status --json` y pedir a la persona que corra `dsf approve 1`.\n"
+    "---\nname: demo\ndescription: Hace algo útil en un proyecto dscard. Usar al empezar.\n---\n"
+    "Correr `dscard status --json` y pedir a la persona que corra `dscard approve 1`.\n"
 )
 
 

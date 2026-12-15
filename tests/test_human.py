@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from dsf import gates, interactive, schemas
-from dsf.cli import app
+from dscard import gates, interactive, schemas
+from dscard.cli import app
 from tests.conftest import load_example, make_project, write_card
 
 runner = CliRunner()
@@ -141,7 +141,7 @@ def test_init_json(tmp_path: Path) -> None:
     assert json.loads(res.stdout)["ok"] is True
     assert (tmp_path / "nuevo" / "AGENTS.md").exists()
     assert (tmp_path / "nuevo" / "CLAUDE.md").read_text().strip() == "@AGENTS.md"
-    toml = (tmp_path / "nuevo" / "dsf.toml").read_text()
+    toml = (tmp_path / "nuevo" / "dscard.toml").read_text()
     assert "allow_row_sample = false" in toml
 
 
@@ -149,7 +149,7 @@ def test_init_json(tmp_path: Path) -> None:
 
 
 def _set_toml(directory: Path, body: str) -> None:
-    (directory / "dsf.toml").write_text(body, encoding="utf-8")
+    (directory / "dscard.toml").write_text(body, encoding="utf-8")
 
 
 def test_profile_has_no_rows_by_default(tmp_path: Path) -> None:
@@ -180,7 +180,7 @@ def test_profile_without_sample_flag_has_no_rows(tmp_path: Path) -> None:
 
 
 def test_profile_rejects_unknown_settings(tmp_path: Path) -> None:
-    from dsf.settings import load_settings
+    from dscard.settings import load_settings
 
     _set_toml(tmp_path, "[ai]\nallow_rows = true\n")
     with pytest.raises(ValueError):

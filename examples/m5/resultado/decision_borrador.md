@@ -1,6 +1,6 @@
 # Decisión · m5-demo
 
-_Borrador generado por `dsf report` con los datos del run `20261214-035907_b754801`. Completar con `/decision-memo`._
+_Borrador generado por `dscard report` con los datos del run `20261214-035907_b754801`. Completar con `/decision-memo`._
 
 ## Decisión
 
